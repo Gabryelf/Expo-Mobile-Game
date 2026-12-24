@@ -173,6 +173,22 @@ export class Renderer {
       this.drawCircle(ht.x, ht.y, 0.26, '#FF6688', 0.95);
     }
 
+    // chests
+    for (const c of game.chests) {
+      if (c.open) continue;
+      this.drawCircle(c.x, c.y, 0.7, '#F5D76E', 0.2);
+      this.drawCircle(c.x, c.y, 0.45, '#C4A035', 1);
+      this.drawCircle(c.x, c.y, 0.2, '#FFE9A0', 0.9);
+    }
+
+    // altars
+    for (const a of game.altars) {
+      if (a.claimed) continue;
+      const col = a.kind === 'elite' ? '#C77DFF' : '#5EEAD4';
+      this.drawRing(a.x, a.y, 0.7, 0.95, col, 0.45);
+      this.drawCircle(a.x, a.y, 0.35, col, 0.85);
+    }
+
     // enemies — black silhouettes with slight color tint by kind
     for (const e of game.enemies) {
       const def = ENEMIES[e.kind];

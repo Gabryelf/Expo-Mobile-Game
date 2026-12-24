@@ -329,3 +329,37 @@ export const emptyResearch = (): ResearchState => ({
   xp: 0,
   startLv: 0,
 });
+
+
+// ─── Artifacts (from chests) ─────────────────────────────────────────────────
+export type ArtifactId =
+  | 'forcefield'
+  | 'magnetring'
+  | 'bloodstone'
+  | 'chronometer'
+  | 'spellbag'
+  | 'boots'
+  | 'crown'
+  | 'shield';
+
+export type ArtifactDef = {
+  id: ArtifactId;
+  name: string;
+  desc: string;
+  color: string;
+};
+
+export const ARTIFACTS: Record<ArtifactId, ArtifactDef> = {
+  forcefield: { id: 'forcefield', name: 'Force Field', desc: '+0.3с неуязвимости после удара', color: '#7EC8FF' },
+  magnetring: { id: 'magnetring', name: 'Magnet Ring', desc: '+40% радиус сбора', color: '#C77DFF' },
+  bloodstone: { id: 'bloodstone', name: 'Bloodstone', desc: '+40 макс. HP, +1 HP/с', color: '#FF5566' },
+  chronometer: { id: 'chronometer', name: 'Chronometer', desc: '-12% кулдаун магий', color: '#F5D76E' },
+  spellbag: { id: 'spellbag', name: 'Spell Bag', desc: '+1 слот активной магии', color: '#55FFAA' },
+  boots: { id: 'boots', name: 'Wind Boots', desc: '+15% скорость', color: '#A8D8FF' },
+  crown: { id: 'crown', name: 'Arcane Crown', desc: '+18% урон магий', color: '#FF9CE8' },
+  shield: { id: 'shield', name: 'Ward Shield', desc: '-15% входящий урон', color: '#88AADD' },
+};
+
+export const MAX_MAGIC_SLOTS = 5;
+export const CHEST_INTERVAL = 42;
+export const ALTAR_INTERVAL = 70;

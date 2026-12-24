@@ -1,9 +1,20 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CLASSES, MAGICS, RESEARCH, type ClassId, type ResearchId } from '../game/config';
+import {
+  CLASSES,
+  MAGICS,
+  PASSIVES,
+  RESEARCH,
+  type ClassId,
+  type MagicId,
+  type ResearchId,
+} from '../game/config';
 import type { Save } from '../save';
 import { colors, text } from './theme';
+
+type Tab = 'play' | 'subject' | 'research' | 'options';
 
 type Props = {
   save: Save;
@@ -20,98 +31,264 @@ function fmtBest(t: number) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'play', label: 'Игра' },
+  { id: 'subject', label: 'Subject' },
+  { id: 'research', label: 'Research' },
+  { id: 'options', label: 'Опции' },
+];
+
 export function Menu({ save, selected, onSelectClass, onPlay, onResearch, onToggleSound }: Props) {
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const [tab, setTab] = useState<Tab>('play');
+  const compact = height < 720 || width < 360;
+  const cls = CLASSES.find((c) => c.id === selected) ?? CLASSES[0];
+  const startMagic = MAGICS[cls.startMagic];
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 12 }]}>
-      {/* Decorative grid lines */}
-      <View style={styles.gridDecor} pointerEvents="none">
-        {Array.from({ length: 8 }).map((_, i) => (
-          <View key={`h${i}`} style={[styles.gridH, { top: `${12 + i * 11}%` }]} />
-        ))}
-        {Array.from({ length: 5 }).map((_, i) => (
-          <View key={`v${i}`} style={[styles.gridV, { left: `${10 + i * 20}%` }]} />
-        ))}
-      </View>
-
-      <Text style={[text(11, colors.cyan), styles.eyebrow]}>SURVIVAL ROGUELIKE</Text>
-      <Text style={[text(30, colors.chalk), styles.title]}>Magic</Text>
-      <Text style={[text(30, colors.chalk), styles.title2]}>Survival</Text>
-      <Text style={[text(12, colors.muted), styles.sub]}>клон  ·  core build</Text>
-
-      <View style={styles.statsRow}>
-        <View style={styles.statPill}>
+    <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 4 }]}>
+      {/* Header */}
+      <View style={styles.header}>
+        <View>
+          <Text style={text(compact ? 18 : 22, colors.chalk)}>Magic Survival</Text>
+          <Text style={text(11, colors.muted)}>клон · advanced</Text>
+        </View>
+        <View style={styles.headerStats}>
           <Text style={text(14, colors.gold)}>★ {save.gold}</Text>
-        </View>
-        <View style={styles.statPill}>
-          <Text style={text(12, colors.muted)}>рекорд {fmtBest(save.bestTime)}</Text>
+          <Text style={text(11, colors.muted)}>рекорд {fmtBest(save.bestTime)}</Text>
         </View>
       </View>
 
-      <Text style={[text(12, colors.cyan), styles.section]}>SUBJECT</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.classRow}>
+      {/* Content */}
+      <View style={styles.body}>
+        {tab === 'play' && (
+          <PlayTab
+            cls={cls}
+            startMagic={startMagic}
+            compact={compact}
+            onPlay={onPlay}
+            onOpenSubject={() => setTab('subject')}
+          />
+        )}
+        {tab === 'subject' && (
+          <SubjectTab selected={selected} onSelectClass={onSelectClass} compact={compact} />
+        )}
+        {tab === 'research' && (
+          <ResearchTab save={save} onResearch={onResearch} compact={compact} />
+        )}
+        {tab === 'options' && (
+          <OptionsTab save={save} onToggleSound={onToggleSound} />
+        )}
+      </View>
+
+      {/* Bottom tabs */}
+      <View style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, 6) }]}>
+        {TABS.map((t) => {
+          const active = tab === t.id;
+          return (
+            <Pressable key={t.id} onPress={() => setTab(t.id)} style={styles.tabItem}>
+              <View style={[styles.tabDot, active && styles.tabDotOn]} />
+              <Text style={text(11, active ? colors.cyan : colors.muted)}>{t.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function PlayTab({
+  cls,
+  startMagic,
+  compact,
+  onPlay,
+  onOpenSubject,
+}: {
+  cls: (typeof CLASSES)[0];
+  startMagic: (typeof MAGICS)[MagicId];
+  compact: boolean;
+  onPlay: () => void;
+  onOpenSubject: () => void;
+}) {
+  return (
+    <View style={styles.playWrap}>
+      <View style={styles.heroCard}>
+        <View style={[styles.heroIcon, { borderColor: startMagic.color }]}>
+          <View style={[styles.heroIconFill, { backgroundColor: startMagic.color }]} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={text(16, colors.chalk)}>{cls.name}</Text>
+          <Text style={text(12, colors.muted)}>{cls.bonus}</Text>
+          <Text style={text(12, startMagic.color)}>{startMagic.name}</Text>
+        </View>
+        <Pressable onPress={onOpenSubject} style={styles.linkBtn}>
+          <Text style={text(12, colors.cyan)}>Сменить</Text>
+        </Pressable>
+      </View>
+
+      <View style={styles.tips}>
+        <Tip>Джойстик — движение</Tip>
+        <Tip>Магия бьёт сама</Tip>
+        <Tip>Сундуки и алтари на карте</Tip>
+        <Tip>До {5}+ слотов магии</Tip>
+      </View>
+
+      <Pressable style={styles.playBtn} onPress={onPlay}>
+        <Text style={text(compact ? 18 : 20, colors.ink)}>START</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function Tip({ children }: { children: string }) {
+  return (
+    <View style={styles.tipRow}>
+      <View style={styles.tipDot} />
+      <Text style={text(13, colors.muted)}>{children}</Text>
+    </View>
+  );
+}
+
+function SubjectTab({
+  selected,
+  onSelectClass,
+  compact,
+}: {
+  selected: ClassId;
+  onSelectClass: (id: ClassId) => void;
+  compact: boolean;
+}) {
+  const cls = CLASSES.find((c) => c.id === selected) ?? CLASSES[0];
+  const magic = MAGICS[cls.startMagic];
+
+  return (
+    <View style={{ flex: 1 }}>
+      <Text style={[text(12, colors.cyan), styles.section]}>ВЫБОР SUBJECT</Text>
+      <View style={styles.classGrid}>
         {CLASSES.map((c) => {
           const active = c.id === selected;
-          const magicColor = MAGICS[c.startMagic].color;
+          const col = MAGICS[c.startMagic].color;
           return (
             <Pressable
               key={c.id}
               onPress={() => onSelectClass(c.id)}
-              style={[styles.classCard, active && styles.classActive]}
+              style={[styles.classCell, active && { borderColor: colors.cyan, backgroundColor: 'rgba(94,234,212,0.12)' }]}
             >
-              <View style={[styles.classDot, { backgroundColor: magicColor }]} />
-              <Text style={text(14, active ? colors.ink : colors.chalk)}>{c.name}</Text>
-              <Text style={text(10, active ? colors.ink : colors.muted)} numberOfLines={1}>
-                {MAGICS[c.startMagic].name}
+              <View style={[styles.classSwatch, { backgroundColor: col }]} />
+              <Text style={text(13, active ? colors.chalk : colors.muted)} numberOfLines={1}>
+                {c.name}
               </Text>
             </Pressable>
           );
         })}
-      </ScrollView>
+      </View>
 
-      <Pressable style={styles.play} onPress={onPlay}>
-        <Text style={text(18, colors.ink)}>START</Text>
-      </Pressable>
+      <View style={styles.detailCard}>
+        <Text style={text(18, colors.chalk)}>{cls.name}</Text>
+        <Text style={text(12, colors.muted)}>{cls.bonus}</Text>
+        <View style={styles.statRow}>
+          <Stat label="ATK" value={`×${cls.atkMul}`} />
+          <Stat label="SPD" value={`×${cls.spdMul}`} />
+          <Stat label="HP" value={`×${cls.hpMul}`} />
+        </View>
+        <Text style={[text(12, colors.cyan), { marginTop: 12 }]}>СТАРТОВАЯ МАГИЯ</Text>
+        <View style={styles.magicPreview}>
+          <View style={[styles.magicOrb, { backgroundColor: magic.color }]} />
+          <View style={{ flex: 1 }}>
+            <Text style={text(15, colors.chalk)}>{magic.name}</Text>
+            <Text style={text(12, colors.muted)}>{magic.desc}</Text>
+            <Text style={text(11, colors.muted)}>
+              CD {magic.cd}s · DMG {magic.dmg} · {magic.kind}
+            </Text>
+          </View>
+        </View>
+        <Text style={[text(11, colors.muted), { marginTop: 10 }]}>
+          В забеге: level-up даёт магии и пассивки. Сундуки — артефакты. Лишнюю магию можно убрать в паузе.
+        </Text>
+      </View>
+    </View>
+  );
+}
 
-      <Text style={[text(12, colors.cyan), styles.section]}>RESEARCH</Text>
-      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.statBox}>
+      <Text style={text(10, colors.muted)}>{label}</Text>
+      <Text style={text(14, colors.chalk)}>{value}</Text>
+    </View>
+  );
+}
+
+function ResearchTab({
+  save,
+  onResearch,
+  compact,
+}: {
+  save: Save;
+  onResearch: (id: ResearchId) => void;
+  compact: boolean;
+}) {
+  return (
+    <View style={{ flex: 1 }}>
+      <Text style={[text(12, colors.cyan), styles.section]}>УЛУЧШЕНИЯ</Text>
+      <Text style={[text(12, colors.muted), { marginBottom: 10 }]}>
+        Постоянные бонусы за золото. Без длинного скролла.
+      </Text>
+      <View style={styles.resGrid}>
         {RESEARCH.map((r) => {
           const lv = save.research[r.id];
           const maxed = lv >= r.max;
           const price = r.price(lv);
           const can = save.gold >= price && !maxed;
+          const filled = r.max > 0 ? lv / r.max : 0;
           return (
             <Pressable
               key={r.id}
               disabled={!can}
               onPress={() => onResearch(r.id)}
-              style={[styles.resRow, !can && { opacity: 0.4 }]}
+              style={[styles.resCell, !can && { opacity: 0.45 }]}
             >
-              <View style={{ flex: 1 }}>
-                <Text style={text(14, colors.chalk)}>
-                  {r.name}
-                  <Text style={text(12, colors.muted)}>  {lv}/{r.max}</Text>
-                </Text>
-                <Text style={text(11, colors.muted)}>
-                  {r.id === 'hp' || r.id === 'startLv'
-                    ? `+${r.perLevel} за уровень`
-                    : `+${Math.round(r.perLevel * 100)}% за уровень`}
-                </Text>
+              <Text style={text(13, colors.chalk)} numberOfLines={1}>
+                {r.name}
+              </Text>
+              <View style={styles.resBarBg}>
+                <View style={[styles.resBarFill, { width: `${filled * 100}%` }]} />
               </View>
-              <View style={[styles.pricePill, maxed && { borderColor: colors.cyanDim }]}>
-                <Text style={text(12, maxed ? colors.cyan : colors.gold)}>
-                  {maxed ? 'MAX' : `${price} ★`}
-                </Text>
-              </View>
+              <Text style={text(11, colors.muted)}>
+                {lv}/{r.max}
+              </Text>
+              <Text style={text(12, maxed ? colors.cyan : colors.gold)}>
+                {maxed ? 'MAX' : `${price} ★`}
+              </Text>
             </Pressable>
           );
         })}
-      </ScrollView>
+      </View>
+    </View>
+  );
+}
 
-      <Pressable onPress={onToggleSound} style={styles.sound}>
-        <Text style={text(12, colors.muted)}>Звук  ·  {save.sound ? 'вкл' : 'выкл'}</Text>
+function OptionsTab({ save, onToggleSound }: { save: Save; onToggleSound: () => void }) {
+  return (
+    <View style={{ flex: 1, gap: 12, paddingTop: 8 }}>
+      <Text style={[text(12, colors.cyan), styles.section]}>ОПЦИИ</Text>
+      <Pressable style={styles.optionRow} onPress={onToggleSound}>
+        <Text style={text(15, colors.chalk)}>Звук</Text>
+        <Text style={text(14, colors.cyan)}>{save.sound ? 'Вкл' : 'Выкл'}</Text>
       </Pressable>
+      <View style={styles.optionRow}>
+        <Text style={text(15, colors.chalk)}>Всего убийств</Text>
+        <Text style={text(14, colors.muted)}>{save.totalKills}</Text>
+      </View>
+      <View style={styles.optionRow}>
+        <Text style={text(15, colors.chalk)}>Лучшее время</Text>
+        <Text style={text(14, colors.muted)}>{fmtBest(save.bestTime)}</Text>
+      </View>
+      <Text style={[text(12, colors.muted), { marginTop: 16, lineHeight: 18 }]}>
+        Управление: свайп по экрану — движение. Магии кастуются автоматически. На level-up и сундуке
+        выбери один из трёх вариантов или пропусти.
+      </Text>
     </View>
   );
 }
@@ -120,86 +297,144 @@ const styles = StyleSheet.create({
   root: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: colors.bg,
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
   },
-  gridDecor: { ...StyleSheet.absoluteFillObject, opacity: 0.35 },
-  gridH: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    height: 1,
-    backgroundColor: colors.cyanDim,
-  },
-  gridV: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    width: 1,
-    backgroundColor: colors.cyanDim,
-  },
-  eyebrow: { textAlign: 'center', letterSpacing: 3, marginBottom: 4 },
-  title: { textAlign: 'center', letterSpacing: 2, lineHeight: 34 },
-  title2: { textAlign: 'center', letterSpacing: 2, lineHeight: 34, marginTop: -4 },
-  sub: { textAlign: 'center', marginTop: 4 },
-  statsRow: {
+  header: {
     flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 10,
-    marginTop: 16,
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 10,
   },
-  statPill: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
+  headerStats: { alignItems: 'flex-end', gap: 2 },
+  body: { flex: 1 },
+  tabBar: {
+    flexDirection: 'row',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.08)',
+    paddingTop: 8,
+  },
+  tabItem: { flex: 1, alignItems: 'center', gap: 4 },
+  tabDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+  },
+  tabDotOn: { backgroundColor: colors.cyan },
+  playWrap: { flex: 1, justifyContent: 'center', gap: 16 },
+  heroCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: 14,
     backgroundColor: 'rgba(255,255,255,0.04)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: colors.panelBorder,
   },
-  section: {
-    marginTop: 18,
-    marginBottom: 8,
-    letterSpacing: 2,
+  heroIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  classRow: { gap: 8, paddingRight: 8 },
-  classCard: {
-    paddingVertical: 12,
-    paddingHorizontal: 14,
+  heroIconFill: { width: 18, height: 18, borderRadius: 9 },
+  linkBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.cyanDim,
+  },
+  tips: { gap: 8, paddingHorizontal: 4 },
+  tipRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  tipDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.cyanDim,
+  },
+  playBtn: {
+    marginTop: 8,
+    backgroundColor: colors.cyan,
+    borderRadius: 14,
+    paddingVertical: 16,
+    alignItems: 'center',
+  },
+  section: { letterSpacing: 1.5, marginBottom: 8 },
+  classGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  classCell: {
+    width: '31%',
+    flexGrow: 1,
+    minWidth: 96,
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: 'rgba(255,255,255,0.03)',
+    gap: 6,
+  },
+  classSwatch: { width: 12, height: 12, borderRadius: 6 },
+  detailCard: {
+    marginTop: 12,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.04)',
+    borderWidth: 1,
+    borderColor: colors.panelBorder,
+  },
+  statRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  statBox: {
+    flex: 1,
+    padding: 8,
+    borderRadius: 10,
+    backgroundColor: 'rgba(0,0,0,0.25)',
+    alignItems: 'center',
+  },
+  magicPreview: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 8,
+    alignItems: 'center',
+  },
+  magicOrb: { width: 28, height: 28, borderRadius: 14 },
+  resGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  resCell: {
+    width: '48%',
+    flexGrow: 1,
+    padding: 12,
     borderRadius: 12,
     backgroundColor: 'rgba(255,255,255,0.04)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.07)',
-    minWidth: 108,
-    gap: 4,
+    gap: 6,
   },
-  classActive: {
-    backgroundColor: colors.cyan,
-    borderColor: colors.cyanGlow,
+  resBarBg: {
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    overflow: 'hidden',
   },
-  classDot: { width: 10, height: 10, borderRadius: 5, marginBottom: 2 },
-  play: {
-    marginTop: 16,
-    backgroundColor: colors.cyan,
-    borderRadius: 14,
-    paddingVertical: 15,
-    alignItems: 'center',
-    shadowColor: colors.cyan,
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 0 },
-  },
-  resRow: {
+  resBarFill: { height: '100%', backgroundColor: colors.cyan },
+  optionRow: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 11,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(255,255,255,0.07)',
-  },
-  pricePill: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 10,
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.04)',
     borderWidth: 1,
-    borderColor: 'rgba(245, 215, 110, 0.35)',
+    borderColor: 'rgba(255,255,255,0.06)',
   },
-  sound: { alignItems: 'center', paddingVertical: 12 },
 });

@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { feedback } from './src/feedback';
 import { RESEARCH, type ClassId, type ResearchId } from './src/game/config';
 import { Game, type Choice } from './src/game/engine';
+import type { MagicId } from './src/game/config';
 import { GameView, type Session } from './src/GameView';
 import { loadSave, storeSave, type Save } from './src/save';
 import { Hud, type HudState } from './src/ui/Hud';
@@ -17,7 +18,7 @@ import { Menu } from './src/ui/Menu';
 import { Result, type Outcome } from './src/ui/Result';
 import { colors, FONT, text } from './src/ui/theme';
 
-const startHud: HudState = { hp: 200, maxHp: 200, xp: 0, xpNeed: 20, level: 1, time: 0, kills: 0, magics: [] };
+const startHud: HudState = { hp: 200, maxHp: 200, xp: 0, xpNeed: 20, level: 1, time: 0, kills: 0, magics: [], artifacts: [], magicSlots: 5 };
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({ [FONT]: RussoOne_400Regular });
@@ -48,6 +49,7 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
   const [error, setError] = useState<string | null>(null);
   const [selectedClass, setSelectedClass] = useState<ClassId>(save.lastClass);
   const [choices, setChoices] = useState<Choice[] | null>(null);
+  const [choiceMode, setChoiceMode] = useState<'levelup' | 'chest' | null>(null);
 
   const session = useRef<Session>(null!);
   session.current ??= {
@@ -87,6 +89,8 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
       time: 0,
       kills: 0,
       magics: g.magics.map((m) => ({ ...m })),
+      artifacts: [...g.artifacts],
+      magicSlots: g.magicSlots,
     });
     setScreen('game');
     update({ ...save, lastClass: selectedClass });
@@ -110,14 +114,20 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
         time: g.time,
         kills: g.kills,
         magics: g.magics.map((m) => ({ ...m })),
+        artifacts: [...g.artifacts],
+        magicSlots: g.magicSlots,
       });
 
-      if (g.status === 'levelup' && !levelupShown.current) {
+      if ((g.status === 'levelup' || g.status === 'chest') && !levelupShown.current) {
         levelupShown.current = true;
         setChoices([...g.choices]);
+        setChoiceMode(g.status === 'chest' ? 'chest' : 'levelup');
         setPause(true);
       }
-      if (g.status === 'playing') levelupShown.current = false;
+      if (g.status === 'playing') {
+        levelupShown.current = false;
+        setChoiceMode(null);
+      }
 
       for (const ev of g.pullEvents()) {
         feedback.event(ev);
@@ -151,6 +161,7 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
     session.current.game.choose(index);
     levelupShown.current = false;
     setChoices(null);
+    setChoiceMode(null);
     setPause(false);
     feedback.play('tap');
   };
@@ -159,7 +170,20 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
     session.current.game.skipLevelUp();
     levelupShown.current = false;
     setChoices(null);
+    setChoiceMode(null);
     setPause(false);
+  };
+
+  const onRemoveMagic = (id: MagicId) => {
+    if (session.current.game.removeMagic(id)) {
+      feedback.play('tap');
+      const g = session.current.game;
+      setHud((h) => ({
+        ...h,
+        magics: g.magics.map((m) => ({ ...m })),
+        magicSlots: g.magicSlots,
+      }));
+    }
   };
 
   const buyResearch = (id: ResearchId) => {
@@ -277,11 +301,13 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
             hud={hud}
             paused={paused}
             choices={choices}
+            choiceMode={choiceMode}
             onPause={() => setPause(true)}
             onResume={() => setPause(false)}
             onQuit={openMenu}
             onChoose={onChoose}
             onSkip={onSkip}
+            onRemoveMagic={onRemoveMagic}
           />
         </>
       ) : null}

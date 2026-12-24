@@ -4,17 +4,20 @@
  */
 
 import {
+  ALTAR_INTERVAL,
+  ARTIFACTS,
   BOSS_INTERVAL,
+  CHEST_INTERVAL,
   CLASSES,
   ELITE_INTERVAL,
   ENEMIES,
   enemyScale,
   HEART_HEAL,
-  
   MAGICS,
   magicScale,
   MAX_ENEMIES,
   MAX_LEVEL,
+  MAX_MAGIC_SLOTS,
   ORB_RADIUS,
   ORB_XP,
   PASSIVES,
@@ -26,6 +29,7 @@ import {
   SPAWN_BASE_RATE,
   SPAWN_RATE_GROWTH,
   xpForLevel,
+  type ArtifactId,
   type ClassId,
   type EnemyKind,
   type MagicId,
@@ -54,7 +58,8 @@ export type GameEvent =
 
 export type Choice =
   | { type: 'magic'; id: MagicId; level: number }
-  | { type: 'passive'; id: PassiveId; level: number };
+  | { type: 'passive'; id: PassiveId; level: number }
+  | { type: 'artifact'; id: ArtifactId };
 
 export type Player = {
   x: number;
@@ -155,6 +160,23 @@ export type Heart = {
   age: number;
 };
 
+export type Chest = {
+  id: number;
+  x: number;
+  y: number;
+  open: boolean;
+  age: number;
+};
+
+export type Altar = {
+  id: number;
+  x: number;
+  y: number;
+  kind: 'elite' | 'treasure';
+  age: number;
+  claimed: boolean;
+};
+
 export type Particle = {
   x: number;
   y: number;
@@ -185,7 +207,7 @@ const uid = () => nextId++;
 // ─── Game ────────────────────────────────────────────────────────────────────
 
 export class Game {
-  status: 'playing' | 'levelup' | 'lost' = 'playing';
+  status: 'playing' | 'levelup' | 'chest' | 'lost' = 'playing';
   time = 0;
   kills = 0;
   score = 0;
@@ -206,7 +228,13 @@ export class Game {
 
   magics: OwnedMagic[] = [];
   passives: OwnedPassive[] = [];
+  artifacts: ArtifactId[] = [];
   choices: Choice[] = [];
+  magicSlots = MAX_MAGIC_SLOTS;
+  iframeBonus = 0;
+
+  chests: Chest[] = [];
+  altars: Altar[] = [];
 
   classId: ClassId;
   research: ResearchState;
@@ -222,6 +250,8 @@ export class Game {
   private spawnAcc = 0;
   private eliteTimer = ELITE_INTERVAL;
   private bossTimer = BOSS_INTERVAL;
+  private chestTimer = CHEST_INTERVAL * 0.6;
+  private altarTimer = ALTAR_INTERVAL * 0.5;
   private events: GameEvent[] = [];
   private classDef;
 
@@ -321,14 +351,48 @@ export class Game {
     // astro gets free size
     if (this.classId === 'astro') size *= 1.1;
 
+    // artifacts
+    let iframeBonus = 0;
+    this.magicSlots = MAX_MAGIC_SLOTS;
+    for (const aid of this.artifacts) {
+      switch (aid) {
+        case 'forcefield':
+          iframeBonus += 0.3;
+          break;
+        case 'magnetring':
+          pickup *= 1.4;
+          break;
+        case 'bloodstone':
+          maxHp += 40;
+          regen += 1;
+          break;
+        case 'chronometer':
+          cd *= 0.88;
+          break;
+        case 'spellbag':
+          this.magicSlots += 1;
+          break;
+        case 'boots':
+          speed *= 1.15;
+          break;
+        case 'crown':
+          atk *= 1.18;
+          break;
+        case 'shield':
+          armor *= 0.85;
+          break;
+      }
+    }
+
     this.atkMul = atk;
     this.cdMul = Math.max(0.25, cd);
     this.sizeMul = size;
     this.xpMul = xp;
     this.armorMul = Math.max(0.2, armor);
     this.regen = regen;
+    this.iframeBonus = iframeBonus;
 
-    const ratio = this.player.hp / this.player.maxHp;
+    const ratio = this.player.hp / Math.max(1, this.player.maxHp);
     this.player.maxHp = maxHp;
     this.player.hp = clamp(maxHp * ratio, 1, maxHp);
     this.player.speed = speed;
@@ -360,7 +424,7 @@ export class Game {
 
   update(dt: number) {
     if (this.status === 'lost') return;
-    if (this.status === 'levelup') return; // paused for choice
+    if (this.status === 'levelup' || this.status === 'chest') return;
 
     this.time += dt;
     this.player.iframe = Math.max(0, this.player.iframe - dt);
@@ -374,6 +438,8 @@ export class Game {
     this.updateEnemies(dt);
     this.updateOrbs(dt);
     this.updateHearts(dt);
+    this.updateChests(dt);
+    this.updateAltars(dt);
     this.updateParticles(dt);
     this.spawn(dt);
     this.regenTick(dt);
@@ -742,6 +808,10 @@ export class Game {
     if (e.kind === 'elite' || e.kind === 'boss' || chance(0.04)) {
       this.hearts.push({ id: uid(), x: e.x + rand(-0.5, 0.5), y: e.y + rand(-0.5, 0.5), age: 0 });
     }
+    // elite/boss sometimes leave a chest
+    if ((e.kind === 'elite' && chance(0.35)) || (e.kind === 'boss' && chance(0.85))) {
+      this.chests.push({ id: uid(), x: e.x, y: e.y, open: false, age: 0 });
+    }
 
     this.burst(e.x, e.y, e.kind === 'boss' ? '#FF2222' : '#444', e.kind === 'boss' ? 16 : 5);
 
@@ -822,20 +892,20 @@ export class Game {
   private rollChoices(): Choice[] {
     const options: Choice[] = [];
     const pool: Choice[] = [];
+    const slotsFull = this.magics.length >= this.magicSlots;
 
-    // existing magics that can still level
     for (const m of this.magics) {
       if (m.level < MAGICS[m.id].maxLv) {
         pool.push({ type: 'magic', id: m.id, level: m.level + 1 });
       }
     }
-    // new magics
-    for (const id of ALL_MAGIC_IDS) {
-      if (!this.magics.find((m) => m.id === id)) {
-        pool.push({ type: 'magic', id, level: 1 });
+    if (!slotsFull) {
+      for (const id of ALL_MAGIC_IDS) {
+        if (!this.magics.find((m) => m.id === id)) {
+          pool.push({ type: 'magic', id, level: 1 });
+        }
       }
     }
-    // passives
     for (const id of ALL_PASSIVE_IDS) {
       const owned = this.passives.find((p) => p.id === id);
       const lv = owned ? owned.level : 0;
@@ -844,15 +914,12 @@ export class Game {
       }
     }
 
-    // weighted shuffle – prefer upgrading owned sometimes
     const shuffled = pool.sort(() => Math.random() - 0.5);
     for (const c of shuffled) {
       if (options.length >= 3) break;
-      // avoid duplicates of same id
       if (options.some((o) => o.type === c.type && (o as any).id === (c as any).id)) continue;
       options.push(c);
     }
-    // pad if needed
     while (options.length < 3 && shuffled.length) {
       const c = shuffled.pop()!;
       if (!options.some((o) => o.type === c.type && (o as any).id === (c as any).id)) options.push(c);
@@ -861,19 +928,23 @@ export class Game {
   }
 
   choose(index: number) {
-    if (this.status !== 'levelup') return;
+    if (this.status !== 'levelup' && this.status !== 'chest') return;
     const c = this.choices[index];
     if (!c) return;
 
     if (c.type === 'magic') {
       const existing = this.magics.find((m) => m.id === c.id);
       if (existing) existing.level = c.level;
-      else this.magics.push({ id: c.id, level: 1, cd: 0.3 });
+      else if (this.magics.length < this.magicSlots) {
+        this.magics.push({ id: c.id, level: 1, cd: 0.3 });
+      }
       if (c.id === 'satellite') this.refreshOrbits();
-    } else {
+    } else if (c.type === 'passive') {
       const existing = this.passives.find((p) => p.id === c.id);
       if (existing) existing.level = c.level;
       else this.passives.push({ id: c.id, level: 1 });
+    } else if (c.type === 'artifact') {
+      if (!this.artifacts.includes(c.id)) this.artifacts.push(c.id);
     }
 
     this.recomputeStats();
@@ -881,12 +952,27 @@ export class Game {
     this.status = 'playing';
   }
 
+  /** Remove an owned active magic (frees a slot). */
+  removeMagic(id: MagicId) {
+    const i = this.magics.findIndex((m) => m.id === id);
+    if (i < 0) return false;
+    // keep at least one magic
+    if (this.magics.length <= 1) return false;
+    this.magics.splice(i, 1);
+    if (id === 'satellite') this.refreshOrbits();
+    this.recomputeStats();
+    return true;
+  }
+
   /** Skip level-up, refund 20% XP (like original) */
   skipLevelUp() {
-    if (this.status !== 'levelup') return;
-    this.player.xp += this.player.xpNeed * 0.2;
-    this.choices = [];
-    this.status = 'playing';
+    if (this.status === 'levelup') {
+      this.player.xp += this.player.xpNeed * 0.2;
+    }
+    if (this.status === 'levelup' || this.status === 'chest') {
+      this.choices = [];
+      this.status = 'playing';
+    }
   }
 
   // ─── Spawning ──────────────────────────────────────────────────────────────
@@ -914,6 +1000,99 @@ export class Game {
       this.spawnEnemy('boss');
       this.emit('boss');
     }
+
+    this.chestTimer -= dt;
+    if (this.chestTimer <= 0) {
+      this.chestTimer = CHEST_INTERVAL * (0.85 + Math.random() * 0.4);
+      this.spawnChest();
+    }
+
+    this.altarTimer -= dt;
+    if (this.altarTimer <= 0) {
+      this.altarTimer = ALTAR_INTERVAL * (0.8 + Math.random() * 0.5);
+      this.spawnAltar(chance(0.55) ? 'elite' : 'treasure');
+    }
+  }
+
+  private spawnChest() {
+    const angle = rand(0, Math.PI * 2);
+    const dist = 10 + rand(0, 8);
+    this.chests.push({
+      id: uid(),
+      x: this.player.x + Math.cos(angle) * dist,
+      y: this.player.y + Math.sin(angle) * dist,
+      open: false,
+      age: 0,
+    });
+  }
+
+  private spawnAltar(kind: 'elite' | 'treasure') {
+    const angle = rand(0, Math.PI * 2);
+    const dist = 14 + rand(2, 10);
+    this.altars.push({
+      id: uid(),
+      x: this.player.x + Math.cos(angle) * dist,
+      y: this.player.y + Math.sin(angle) * dist,
+      kind,
+      age: 0,
+      claimed: false,
+    });
+  }
+
+  private updateChests(dt: number) {
+    const p = this.player;
+    for (const c of this.chests) {
+      c.age += dt;
+      if (c.open) continue;
+      if (Math.hypot(c.x - p.x, c.y - p.y) < 1.2) {
+        c.open = true;
+        this.openChest();
+      }
+    }
+    // prune old opened
+    this.chests = this.chests.filter((c) => !c.open || c.age < 2);
+  }
+
+  private openChest() {
+    this.emit('chest');
+    const owned = new Set(this.artifacts);
+    const pool = (Object.keys(ARTIFACTS) as ArtifactId[]).filter((id) => !owned.has(id));
+    const picks: Choice[] = [];
+    const shuffled = pool.sort(() => Math.random() - 0.5);
+    for (const id of shuffled) {
+      if (picks.length >= 3) break;
+      picks.push({ type: 'artifact', id });
+    }
+    // if few artifacts left, pad with passives
+    if (picks.length < 3) {
+      for (const id of ALL_PASSIVE_IDS) {
+        if (picks.length >= 3) break;
+        const ownedP = this.passives.find((x) => x.id === id);
+        const lv = ownedP ? ownedP.level : 0;
+        if (lv < PASSIVES[id].maxLv) picks.push({ type: 'passive', id, level: lv + 1 });
+      }
+    }
+    this.choices = picks;
+    this.status = 'chest';
+  }
+
+  private updateAltars(dt: number) {
+    const p = this.player;
+    for (const a of this.altars) {
+      a.age += dt;
+      if (a.claimed) continue;
+      if (Math.hypot(a.x - p.x, a.y - p.y) < 1.4) {
+        a.claimed = true;
+        if (a.kind === 'elite') {
+          for (let i = 0; i < 3; i++) this.spawnEnemy('elite');
+          this.emit('elite');
+        } else {
+          this.chests.push({ id: uid(), x: a.x, y: a.y, open: false, age: 0 });
+          this.emit('chest');
+        }
+      }
+    }
+    this.altars = this.altars.filter((a) => !a.claimed || a.age < 3);
   }
 
   private pickKind(min: number): EnemyKind {
@@ -958,7 +1137,7 @@ export class Game {
       if (Math.hypot(e.x - p.x, e.y - p.y) < e.radius + PLAYER_RADIUS) {
         const dmg = e.damage * this.armorMul;
         p.hp -= dmg;
-        p.iframe = PLAYER_IFRAME;
+        p.iframe = PLAYER_IFRAME + this.iframeBonus;
         this.emit('hurt');
         this.burst(p.x, p.y, '#FF4444', 6);
         // small knockback
