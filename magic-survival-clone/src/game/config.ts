@@ -1,0 +1,331 @@
+/**
+ * Magic Survival–style config.
+ * Balance tuned for: early careful kiting → mid build identity → late screen-clear
+ * that still eventually gets overwhelmed by density.
+ */
+
+// ─── Player base ─────────────────────────────────────────────────────────────
+export const PLAYER_RADIUS = 0.45;
+export const PLAYER_BASE_HP = 200;
+export const PLAYER_BASE_SPEED = 5.2;
+export const PLAYER_BASE_PICKUP = 2.8;
+export const PLAYER_IFRAME = 0.55;
+export const MAX_LEVEL = 80;
+
+export function xpForLevel(level: number): number {
+  return Math.floor(12 + level * 8 + level * level * 0.55);
+}
+
+// ─── Active Magics ───────────────────────────────────────────────────────────
+export type MagicId =
+  | 'bolt'
+  | 'fireball'
+  | 'electric'
+  | 'satellite'
+  | 'spirit'
+  | 'blizzard'
+  | 'arcane'
+  | 'meteor'
+  | 'laser'
+  | 'orb';
+
+export type MagicDef = {
+  id: MagicId;
+  name: string;
+  desc: string;
+  cd: number;
+  dmg: number;
+  count: number;
+  size: number;
+  speed: number;
+  life: number;
+  maxLv: number;
+  color: string;
+  kind: 'projectile' | 'homing' | 'aura' | 'orbit' | 'summon' | 'nova' | 'beam';
+};
+
+export const MAGICS: Record<MagicId, MagicDef> = {
+  bolt: {
+    id: 'bolt',
+    name: 'Magic Bolt',
+    desc: 'Быстрые снаряды в ближайших',
+    cd: 0.85,
+    dmg: 18,
+    count: 1,
+    size: 0.28,
+    speed: 14,
+    life: 1.4,
+    maxLv: 7,
+    color: '#7EC8FF',
+    kind: 'homing',
+  },
+  fireball: {
+    id: 'fireball',
+    name: 'Fireball',
+    desc: 'Медленный шар со взрывом',
+    cd: 1.6,
+    dmg: 42,
+    count: 1,
+    size: 0.55,
+    speed: 8,
+    life: 2.2,
+    maxLv: 7,
+    color: '#FF6B2C',
+    kind: 'projectile',
+  },
+  electric: {
+    id: 'electric',
+    name: 'Electric Zone',
+    desc: 'Зона урона вокруг себя',
+    cd: 0.55,
+    dmg: 14,
+    count: 1,
+    size: 2.4,
+    speed: 0,
+    life: 0.35,
+    maxLv: 7,
+    color: '#B8F0FF',
+    kind: 'aura',
+  },
+  satellite: {
+    id: 'satellite',
+    name: 'Satellite',
+    desc: 'Орбитальные снаряды',
+    cd: 0.4,
+    dmg: 16,
+    count: 2,
+    size: 0.32,
+    speed: 0,
+    life: 999,
+    maxLv: 7,
+    color: '#E8E8FF',
+    kind: 'orbit',
+  },
+  spirit: {
+    id: 'spirit',
+    name: 'Spirit',
+    desc: 'Призрак атакует ближайших',
+    cd: 2.2,
+    dmg: 28,
+    count: 1,
+    size: 0.5,
+    speed: 6,
+    life: 8,
+    maxLv: 7,
+    color: '#C9A0FF',
+    kind: 'summon',
+  },
+  blizzard: {
+    id: 'blizzard',
+    name: 'Blizzard',
+    desc: 'Морозная область + замедление',
+    cd: 2.8,
+    dmg: 22,
+    count: 1,
+    size: 3.2,
+    speed: 0,
+    life: 2.5,
+    maxLv: 7,
+    color: '#A8D8FF',
+    kind: 'nova',
+  },
+  arcane: {
+    id: 'arcane',
+    name: 'Arcane Ray',
+    desc: 'Луч в случайном направлении',
+    cd: 1.1,
+    dmg: 32,
+    count: 1,
+    size: 0.22,
+    speed: 22,
+    life: 0.9,
+    maxLv: 7,
+    color: '#FF9CE8',
+    kind: 'beam',
+  },
+  meteor: {
+    id: 'meteor',
+    name: 'Meteor',
+    desc: 'Падающие метеориты',
+    cd: 3.4,
+    dmg: 55,
+    count: 2,
+    size: 1.1,
+    speed: 0,
+    life: 0.6,
+    maxLv: 7,
+    color: '#FF4444',
+    kind: 'nova',
+  },
+  laser: {
+    id: 'laser',
+    name: 'Laser',
+    desc: 'Луч к ближайшему врагу',
+    cd: 0.15,
+    dmg: 9,
+    count: 1,
+    size: 0.18,
+    speed: 0,
+    life: 0.12,
+    maxLv: 7,
+    color: '#FFEE55',
+    kind: 'beam',
+  },
+  orb: {
+    id: 'orb',
+    name: 'Mana Orb',
+    desc: 'Рикошетящий снаряд',
+    cd: 1.3,
+    dmg: 24,
+    count: 1,
+    size: 0.35,
+    speed: 10,
+    life: 3.5,
+    maxLv: 7,
+    color: '#55FFAA',
+    kind: 'projectile',
+  },
+};
+
+export function magicScale(lv: number) {
+  const t = Math.max(0, lv - 1);
+  return {
+    dmg: 1 + t * 0.18,
+    count: 1 + Math.floor(t / 2) * 0.5,
+    cd: Math.max(0.35, 1 - t * 0.06),
+    size: 1 + t * 0.08,
+  };
+}
+
+// ─── Passive Magics ──────────────────────────────────────────────────────────
+export type PassiveId =
+  | 'might'
+  | 'haste'
+  | 'size'
+  | 'cooldown'
+  | 'vitality'
+  | 'magnet'
+  | 'swift'
+  | 'greed'
+  | 'armor'
+  | 'recovery';
+
+export type PassiveDef = {
+  id: PassiveId;
+  name: string;
+  desc: string;
+  maxLv: number;
+  perLevel: number;
+};
+
+export const PASSIVES: Record<PassiveId, PassiveDef> = {
+  might: { id: 'might', name: 'Might', desc: '+12% урон всей магии', maxLv: 5, perLevel: 0.12 },
+  haste: { id: 'haste', name: 'Haste', desc: '+8% скорость атаки', maxLv: 5, perLevel: 0.08 },
+  size: { id: 'size', name: 'Amplify', desc: '+10% размер заклинаний', maxLv: 5, perLevel: 0.1 },
+  cooldown: { id: 'cooldown', name: 'Cooldown', desc: '-7% время перезарядки', maxLv: 5, perLevel: 0.07 },
+  vitality: { id: 'vitality', name: 'Vitality', desc: '+25 макс. HP', maxLv: 5, perLevel: 25 },
+  magnet: { id: 'magnet', name: 'Magnet', desc: '+20% радиус сбора', maxLv: 5, perLevel: 0.2 },
+  swift: { id: 'swift', name: 'Swift', desc: '+8% скорость движения', maxLv: 5, perLevel: 0.08 },
+  greed: { id: 'greed', name: 'Greed', desc: '+10% XP', maxLv: 3, perLevel: 0.1 },
+  armor: { id: 'armor', name: 'Armor', desc: '-8% получаемый урон', maxLv: 5, perLevel: 0.08 },
+  recovery: { id: 'recovery', name: 'Recovery', desc: 'Реген 1.5 HP/с', maxLv: 3, perLevel: 1.5 },
+};
+
+// ─── Starting classes ────────────────────────────────────────────────────────
+export type ClassId = 'wizard' | 'pyro' | 'electro' | 'astro' | 'summoner';
+
+export type ClassDef = {
+  id: ClassId;
+  name: string;
+  startMagic: MagicId;
+  bonus: string;
+  atkMul: number;
+  spdMul: number;
+  hpMul: number;
+};
+
+export const CLASSES: ClassDef[] = [
+  { id: 'wizard', name: 'Wizard', startMagic: 'bolt', bonus: 'Баланс', atkMul: 1, spdMul: 1, hpMul: 1 },
+  { id: 'pyro', name: 'Pyromancer', startMagic: 'fireball', bonus: '+10% урон', atkMul: 1.1, spdMul: 1, hpMul: 1 },
+  { id: 'electro', name: 'Electromancer', startMagic: 'electric', bonus: 'Электрическая зона', atkMul: 1, spdMul: 1, hpMul: 1 },
+  { id: 'astro', name: 'Astronomer', startMagic: 'satellite', bonus: 'Спутники', atkMul: 1, spdMul: 1, hpMul: 1 },
+  { id: 'summoner', name: 'Summoner', startMagic: 'spirit', bonus: '+15% HP', atkMul: 1, spdMul: 1, hpMul: 1.15 },
+];
+
+// ─── Enemies ─────────────────────────────────────────────────────────────────
+export type EnemyKind = 'swarm' | 'runner' | 'tank' | 'spitter' | 'elite' | 'boss';
+
+export type EnemyDef = {
+  kind: EnemyKind;
+  hp: number;
+  speed: number;
+  radius: number;
+  damage: number;
+  xp: number;
+  color: string;
+  score: number;
+};
+
+export const ENEMIES: Record<EnemyKind, EnemyDef> = {
+  swarm: { kind: 'swarm', hp: 22, speed: 2.6, radius: 0.38, damage: 12, xp: 1, color: '#2A2A2A', score: 1 },
+  runner: { kind: 'runner', hp: 14, speed: 4.4, radius: 0.32, damage: 10, xp: 1, color: '#3D2A2A', score: 1 },
+  tank: { kind: 'tank', hp: 90, speed: 1.7, radius: 0.55, damage: 22, xp: 3, color: '#1A1A28', score: 3 },
+  spitter: { kind: 'spitter', hp: 35, speed: 2.1, radius: 0.4, damage: 8, xp: 2, color: '#2A3D2A', score: 2 },
+  elite: { kind: 'elite', hp: 180, speed: 2.9, radius: 0.65, damage: 28, xp: 12, color: '#4A1A5A', score: 15 },
+  boss: { kind: 'boss', hp: 1200, speed: 1.9, radius: 1.4, damage: 40, xp: 80, color: '#5A1010', score: 100 },
+};
+
+export function enemyScale(timeMin: number) {
+  const t = Math.max(0, timeMin);
+  return {
+    hp: 1 + t * 0.22 + t * t * 0.012,
+    speed: 1 + Math.min(0.7, t * 0.04),
+    damage: 1 + t * 0.08,
+  };
+}
+
+// ─── Wave / spawn ────────────────────────────────────────────────────────────
+export const SPAWN_BASE_RATE = 2.8;
+export const SPAWN_RATE_GROWTH = 0.18;
+export const MAX_ENEMIES = 280;
+export const ELITE_INTERVAL = 55;
+export const BOSS_INTERVAL = 150;
+
+// ─── Orbs ────────────────────────────────────────────────────────────────────
+export type OrbSize = 'small' | 'medium' | 'large';
+
+export const ORB_XP: Record<OrbSize, number> = { small: 1, medium: 4, large: 15 };
+export const ORB_RADIUS: Record<OrbSize, number> = { small: 0.22, medium: 0.32, large: 0.42 };
+
+export const HEART_HEAL = 40;
+
+// ─── Research / meta ─────────────────────────────────────────────────────────
+export type ResearchId = 'atk' | 'hp' | 'spd' | 'cdr' | 'xp' | 'startLv';
+
+export type ResearchDef = {
+  id: ResearchId;
+  name: string;
+  max: number;
+  perLevel: number;
+  price: (lv: number) => number;
+};
+
+export const RESEARCH: ResearchDef[] = [
+  { id: 'atk', name: 'Attack', max: 20, perLevel: 0.03, price: (lv) => 15 + lv * 8 },
+  { id: 'hp', name: 'Health', max: 20, perLevel: 8, price: (lv) => 12 + lv * 7 },
+  { id: 'spd', name: 'Speed', max: 15, perLevel: 0.02, price: (lv) => 18 + lv * 9 },
+  { id: 'cdr', name: 'Cooldown', max: 15, perLevel: 0.015, price: (lv) => 20 + lv * 10 },
+  { id: 'xp', name: 'XP Gain', max: 10, perLevel: 0.04, price: (lv) => 25 + lv * 12 },
+  { id: 'startLv', name: 'Start Level', max: 5, perLevel: 1, price: (lv) => 80 + lv * 60 },
+];
+
+export type ResearchState = Record<ResearchId, number>;
+
+export const emptyResearch = (): ResearchState => ({
+  atk: 0,
+  hp: 0,
+  spd: 0,
+  cdr: 0,
+  xp: 0,
+  startLv: 0,
+});
