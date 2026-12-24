@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, text } from './theme';
+import { colors, panel, text } from './theme';
 
 export type Outcome = {
   time: number;
@@ -26,34 +26,35 @@ function fmt(t: number) {
 export function Result({ outcome, onAgain, onMenu }: Props) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.root, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 20 }]}>
-      <Text style={[text(26), { textAlign: 'center' }]}>ПОРАЖЕНИЕ</Text>
+    <View style={[styles.root, { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24 }]}>
+      <Text style={[text(12, colors.danger), styles.eyebrow]}>RUN OVER</Text>
+      <Text style={[text(28, colors.chalk), styles.title]}>Поражение</Text>
       {outcome.best ? (
-        <Text style={[text(14, colors.yellow), { textAlign: 'center', marginTop: 6 }]}>Новый рекорд!</Text>
+        <Text style={[text(14, colors.gold), { textAlign: 'center', marginTop: 6 }]}>Новый рекорд</Text>
       ) : null}
 
-      <View style={styles.stats}>
+      <View style={[styles.card, panel]}>
         <Row label="Время" value={fmt(outcome.time)} />
         <Row label="Убийства" value={String(outcome.kills)} />
         <Row label="Уровень" value={String(outcome.level)} />
-        <Row label="Золото" value={`+${outcome.gold} ★`} />
+        <Row label="Золото" value={`+${outcome.gold} ★`} accent />
       </View>
 
       <Pressable style={styles.btn} onPress={onAgain}>
-        <Text style={text(18, colors.ink)}>Ещё раз</Text>
+        <Text style={text(17, colors.ink)}>Ещё раз</Text>
       </Pressable>
-      <Pressable style={[styles.btn, styles.btnGhost]} onPress={onMenu}>
-        <Text style={text(16)}>В меню</Text>
+      <Pressable style={styles.btnGhost} onPress={onMenu}>
+        <Text style={text(15, colors.chalk)}>В меню</Text>
       </Pressable>
     </View>
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
     <View style={styles.row}>
-      <Text style={text(14, colors.steel)}>{label}</Text>
-      <Text style={text(16)}>{value}</Text>
+      <Text style={text(13, colors.muted)}>{label}</Text>
+      <Text style={text(16, accent ? colors.gold : colors.chalk)}>{value}</Text>
     </View>
   );
 }
@@ -61,20 +62,27 @@ function Row({ label, value }: { label: string; value: string }) {
 const styles = StyleSheet.create({
   root: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(8,10,14,0.94)',
+    backgroundColor: 'rgba(7, 9, 12, 0.94)',
     paddingHorizontal: 28,
     justifyContent: 'center',
   },
-  stats: { marginVertical: 28, gap: 10 },
-  row: { flexDirection: 'row', justifyContent: 'space-between' },
+  eyebrow: { textAlign: 'center', letterSpacing: 3 },
+  title: { textAlign: 'center', marginTop: 4 },
+  card: { marginVertical: 28, padding: 18, gap: 12 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   btn: {
-    backgroundColor: colors.yellow,
-    borderRadius: 12,
-    paddingVertical: 14,
+    backgroundColor: colors.cyan,
+    borderRadius: 14,
+    paddingVertical: 15,
     alignItems: 'center',
     marginBottom: 10,
   },
   btnGhost: {
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderRadius: 14,
+    paddingVertical: 14,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.panelBorder,
+    backgroundColor: 'rgba(255,255,255,0.03)',
   },
 });

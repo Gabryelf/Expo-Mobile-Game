@@ -1,21 +1,42 @@
-import type { TextStyle } from 'react-native';
+import type { TextStyle, ViewStyle } from 'react-native';
 
+/** Magic Survival inspired palette: ink black, cyan grid, chalk white */
 export const colors = {
-  blue: '#0B57A4',
-  yellow: '#FFC700',
-  red: '#C91F26',
-  green: '#157A43',
+  bg: '#07090C',
+  panel: 'rgba(10, 14, 18, 0.94)',
+  panelBorder: 'rgba(120, 220, 210, 0.18)',
+  cyan: '#5EEAD4',
+  cyanDim: 'rgba(94, 234, 212, 0.35)',
+  cyanGlow: '#99F6E4',
+  chalk: '#E8F0EE',
+  muted: '#6B7C78',
+  danger: '#F07178',
+  hp: '#E85D5D',
+  xp: '#5B9FFF',
+  gold: '#F5D76E',
+  passive: '#7DDEA0',
   white: '#FFFFFF',
-  ink: '#1D232B',
-  steel: '#77828E',
-  dim: 'rgba(20, 26, 34, 0.55)',
+  ink: '#0A0E12',
+  steel: '#7A8B87',
+  yellow: '#F5D76E',
+  red: '#E85D5D',
+  green: '#7DDEA0',
+  blue: '#5B9FFF',
+  dim: 'rgba(0, 0, 0, 0.55)',
 };
 
 export const FONT = 'RussoOne';
 
-export const text = (size: number, color: string = colors.white): TextStyle => ({
+export const text = (size: number, color: string = colors.chalk): TextStyle => ({
   fontFamily: FONT,
   fontSize: size,
-  lineHeight: Math.round(size * 1.2),
+  lineHeight: Math.round(size * 1.25),
   color,
 });
+
+export const panel: ViewStyle = {
+  backgroundColor: colors.panel,
+  borderRadius: 14,
+  borderWidth: 1,
+  borderColor: colors.panelBorder,
+};

@@ -1,17 +1,15 @@
-# Magic Survival Clone (core)
+# Magic Survival Clone
 
-Переписанная версия «Та самая игра» под механики **Magic Survival**.
+Клон механик **Magic Survival** на Expo (SDK 58) + expo-gl.
 
-## Что есть (core)
+## Стиль UI
 
-- Top-down движение виртуальным джойстиком
-- Автоатака 10 видами магии (bolt, fireball, electric zone, satellite, spirit, blizzard, arcane ray, meteor, laser, mana orb)
-- 10 пассивок (might, haste, amplify, cooldown, vitality, magnet, swift, greed, armor, recovery)
-- 5 стартовых классов
-- XP-орбы (small / medium / large), level-up с выбором из 3
-- Орды врагов, элиты, боссы по таймеру
-- Research (мета-прокачка за золото)
-- Сохранение прогресса
+- Тёмная палитра (ink / cyan / chalk) в духе оригинала
+- Меню с сеткой, выбор Subject, Research
+- HUD: HP / XP, таймер, уровень, полоска магий
+- Level-up карточки, пауза
+- Визуальный джойстик
+- Top-down рендер: силуэты врагов, glow снарядов, сетка
 
 ## Запуск
 
@@ -20,14 +18,12 @@ npm install
 npx expo start
 ```
 
-## Структура
+## Core
 
 | Файл | Назначение |
 |------|------------|
-| `src/game/config.ts` | магии, пассивки, враги, баланс |
-| `src/game/engine.ts` | вся симуляция |
-| `src/render/renderer.ts` | простой top-down WebGL |
-| `src/ui/*` | меню, HUD, level-up, результат |
-| `App.tsx` | джойстик, экраны, сейв |
-
-Визуал пока схематичный (круги) — следующий шаг: скетч-стиль как в оригинале.
+| `src/game/config.ts` | магии, пассивки, враги, research |
+| `src/game/engine.ts` | симуляция |
+| `src/render/renderer.ts` | WebGL top-down |
+| `src/ui/*` | меню, HUD, джойстик, результат |
+| `App.tsx` | ввод, экраны, сейв |

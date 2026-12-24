@@ -12,11 +12,12 @@ import { Game, type Choice } from './src/game/engine';
 import { GameView, type Session } from './src/GameView';
 import { loadSave, storeSave, type Save } from './src/save';
 import { Hud, type HudState } from './src/ui/Hud';
+import { Joystick } from './src/ui/Joystick';
 import { Menu } from './src/ui/Menu';
 import { Result, type Outcome } from './src/ui/Result';
 import { colors, FONT, text } from './src/ui/theme';
 
-const startHud: HudState = { hp: 200, maxHp: 200, xp: 0, xpNeed: 20, level: 1, time: 0, kills: 0 };
+const startHud: HudState = { hp: 200, maxHp: 200, xp: 0, xpNeed: 20, level: 1, time: 0, kills: 0, magics: [] };
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({ [FONT]: RussoOne_400Regular });
@@ -85,6 +86,7 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
       level: g.player.level,
       time: 0,
       kills: 0,
+      magics: g.magics.map((m) => ({ ...m })),
     });
     setScreen('game');
     update({ ...save, lastClass: selectedClass });
@@ -107,6 +109,7 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
         level: g.player.level,
         time: g.time,
         kills: g.kills,
+        magics: g.magics.map((m) => ({ ...m })),
       });
 
       if (g.status === 'levelup' && !levelupShown.current) {
@@ -179,6 +182,7 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
 
   // Joystick via pan
   const stick = useRef({ active: false, ox: 0, oy: 0, x: 0, y: 0 });
+  const [stickUi, setStickUi] = useState({ active: false, ox: 0, oy: 0, dx: 0, dy: 0 });
   const pan = useMemo(
     () =>
       PanResponder.create({
@@ -191,6 +195,7 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
           stick.current.oy = e.nativeEvent.pageY;
           stick.current.x = 0;
           stick.current.y = 0;
+          setStickUi({ active: true, ox: e.nativeEvent.pageX, oy: e.nativeEvent.pageY, dx: 0, dy: 0 });
         },
         onPanResponderMove: (e) => {
           if (!stick.current.active) return;
@@ -204,16 +209,19 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
           stick.current.x = nx;
           stick.current.y = ny;
           session.current.game.setInput(nx / max, ny / max);
+          setStickUi({ active: true, ox: stick.current.ox, oy: stick.current.oy, dx: nx, dy: ny });
         },
         onPanResponderRelease: () => {
           stick.current.active = false;
           stick.current.x = 0;
           stick.current.y = 0;
           session.current.game.setInput(0, 0);
+          setStickUi((s) => ({ ...s, active: false, dx: 0, dy: 0 }));
         },
         onPanResponderTerminate: () => {
           stick.current.active = false;
           session.current.game.setInput(0, 0);
+          setStickUi((s) => ({ ...s, active: false, dx: 0, dy: 0 }));
         },
       }),
     []
@@ -258,6 +266,13 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
       {screen === 'game' ? (
         <>
           <View style={StyleSheet.absoluteFill} {...pan.panHandlers} />
+          <Joystick
+            active={stickUi.active && !paused && !choices}
+            ox={stickUi.ox}
+            oy={stickUi.oy}
+            dx={stickUi.dx}
+            dy={stickUi.dy}
+          />
           <Hud
             hud={hud}
             paused={paused}
@@ -286,7 +301,7 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#0C1014', overflow: 'hidden' },
+  screen: { flex: 1, backgroundColor: '#07090C', overflow: 'hidden' },
   error: {
     ...StyleSheet.absoluteFillObject,
     padding: 24,
