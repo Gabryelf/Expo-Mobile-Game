@@ -4,10 +4,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   CLASSES,
+  LOCATIONS,
   MAGICS,
-  PASSIVES,
   RESEARCH,
   type ClassId,
+  type LocationId,
   type MagicId,
   type ResearchId,
 } from '../game/config';
@@ -19,7 +20,9 @@ type Tab = 'play' | 'subject' | 'research' | 'options';
 type Props = {
   save: Save;
   selected: ClassId;
+  location: LocationId;
   onSelectClass: (id: ClassId) => void;
+  onSelectLocation: (id: LocationId) => void;
   onPlay: () => void;
   onResearch: (id: ResearchId) => void;
   onToggleSound: () => void;
@@ -38,13 +41,23 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'options', label: 'Опции' },
 ];
 
-export function Menu({ save, selected, onSelectClass, onPlay, onResearch, onToggleSound }: Props) {
+export function Menu({
+  save,
+  selected,
+  location,
+  onSelectClass,
+  onSelectLocation,
+  onPlay,
+  onResearch,
+  onToggleSound,
+}: Props) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const [tab, setTab] = useState<Tab>('play');
   const compact = height < 720 || width < 360;
   const cls = CLASSES.find((c) => c.id === selected) ?? CLASSES[0];
   const startMagic = MAGICS[cls.startMagic];
+  const loc = LOCATIONS.find((l) => l.id === location) ?? LOCATIONS[0];
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 4 }]}>
@@ -66,9 +79,12 @@ export function Menu({ save, selected, onSelectClass, onPlay, onResearch, onTogg
           <PlayTab
             cls={cls}
             startMagic={startMagic}
+            loc={loc}
+            location={location}
             compact={compact}
             onPlay={onPlay}
             onOpenSubject={() => setTab('subject')}
+            onSelectLocation={onSelectLocation}
           />
         )}
         {tab === 'subject' && (
@@ -101,15 +117,21 @@ export function Menu({ save, selected, onSelectClass, onPlay, onResearch, onTogg
 function PlayTab({
   cls,
   startMagic,
+  loc,
+  location,
   compact,
   onPlay,
   onOpenSubject,
+  onSelectLocation,
 }: {
   cls: (typeof CLASSES)[0];
   startMagic: (typeof MAGICS)[MagicId];
+  loc: (typeof LOCATIONS)[0];
+  location: LocationId;
   compact: boolean;
   onPlay: () => void;
   onOpenSubject: () => void;
+  onSelectLocation: (id: LocationId) => void;
 }) {
   return (
     <View style={styles.playWrap}>
@@ -127,12 +149,25 @@ function PlayTab({
         </Pressable>
       </View>
 
-      <View style={styles.tips}>
-        <Tip>Джойстик — движение</Tip>
-        <Tip>Магия бьёт сама</Tip>
-        <Tip>Сундуки и алтари на карте</Tip>
-        <Tip>До {5}+ слотов магии</Tip>
+      <Text style={[text(11, colors.cyan), { letterSpacing: 1.2 }]}>ЛОКАЦИЯ</Text>
+      <View style={styles.locRow}>
+        {LOCATIONS.map((l) => {
+          const active = l.id === location;
+          return (
+            <Pressable
+              key={l.id}
+              onPress={() => onSelectLocation(l.id)}
+              style={[styles.locChip, active && { borderColor: l.accent, backgroundColor: 'rgba(255,255,255,0.08)' }]}
+            >
+              <View style={[styles.locDot, { backgroundColor: l.accent }]} />
+              <Text style={text(11, active ? colors.chalk : colors.muted)} numberOfLines={1}>
+                {l.name.replace('Array ', '').replace('Broken ', '').replace('Toxic ', '').replace('Dark ', '').replace('Void ', 'Void')}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
+      <Text style={text(12, colors.muted)}>{loc.desc}</Text>
 
       <Pressable style={styles.playBtn} onPress={onPlay}>
         <Text style={text(compact ? 18 : 20, colors.ink)}>START</Text>

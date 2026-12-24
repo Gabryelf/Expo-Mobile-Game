@@ -7,9 +7,8 @@ import { AppState, BackHandler, PanResponder, StyleSheet, Text, View } from 'rea
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { feedback } from './src/feedback';
-import { RESEARCH, type ClassId, type ResearchId } from './src/game/config';
+import { RESEARCH, type ClassId, type LocationId, type MagicId, type ResearchId } from './src/game/config';
 import { Game, type Choice } from './src/game/engine';
-import type { MagicId } from './src/game/config';
 import { GameView, type Session } from './src/GameView';
 import { loadSave, storeSave, type Save } from './src/save';
 import { Hud, type HudState } from './src/ui/Hud';
@@ -18,7 +17,18 @@ import { Menu } from './src/ui/Menu';
 import { Result, type Outcome } from './src/ui/Result';
 import { colors, FONT, text } from './src/ui/theme';
 
-const startHud: HudState = { hp: 200, maxHp: 200, xp: 0, xpNeed: 20, level: 1, time: 0, kills: 0, magics: [], artifacts: [], magicSlots: 5 };
+const startHud: HudState = {
+  hp: 200,
+  maxHp: 200,
+  xp: 0,
+  xpNeed: 20,
+  level: 1,
+  time: 0,
+  kills: 0,
+  magics: [],
+  artifacts: [],
+  magicSlots: 5,
+};
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({ [FONT]: RussoOne_400Regular });
@@ -48,16 +58,20 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selectedClass, setSelectedClass] = useState<ClassId>(save.lastClass);
+  const [selectedLocation, setSelectedLocation] = useState<LocationId>('forest');
   const [choices, setChoices] = useState<Choice[] | null>(null);
   const [choiceMode, setChoiceMode] = useState<'levelup' | 'chest' | null>(null);
 
   const session = useRef<Session>(null!);
   session.current ??= {
-    game: new Game(selectedClass, save.research),
-    paused: false,
+    game: new Game(selectedClass, save.research, selectedLocation),
+    paused: true,
     settled: false,
+    active: false,
   };
   const levelupShown = useRef(false);
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
 
   const update = useCallback(
     (next: Save) => {
@@ -75,11 +89,14 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
   const play = () => {
     feedback.load();
     feedback.play('tap');
-    const g = new Game(selectedClass, save.research);
-    session.current = { game: g, paused: false, settled: false };
+    const g = new Game(selectedClass, save.research, selectedLocation);
+    session.current = { game: g, paused: false, settled: false, active: true };
+    levelupShown.current = false;
     setPaused(false);
     setChoices(null);
+    setChoiceMode(null);
     setOutcome(null);
+    setError(null);
     setHud({
       hp: g.player.hp,
       maxHp: g.player.maxHp,
@@ -97,13 +114,18 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
   };
 
   const openMenu = () => {
+    session.current.active = false;
+    session.current.paused = true;
     setPause(false);
     setChoices(null);
+    setChoiceMode(null);
+    setOutcome(null);
     setScreen('menu');
   };
 
   const onFrame = useCallback(
     (s: Session) => {
+      if (screenRef.current !== 'game' || !s.active) return;
       const g = s.game;
       setHud({
         hp: g.player.hp,
@@ -126,7 +148,6 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
       }
       if (g.status === 'playing') {
         levelupShown.current = false;
-        setChoiceMode(null);
       }
 
       for (const ev of g.pullEvents()) {
@@ -135,6 +156,7 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
 
       if (g.status === 'lost' && !s.settled) {
         s.settled = true;
+        s.active = false;
         const gold = g.gold;
         const best = g.time > save.bestTime;
         const next: Save = {
@@ -151,10 +173,12 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
           gold,
           best,
         });
+        setChoices(null);
+        setChoiceMode(null);
         setScreen('result');
       }
     },
-    [choices, save, update]
+    [save, update, setPause]
   );
 
   const onChoose = (index: number) => {
@@ -204,7 +228,6 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
     update({ ...save, sound });
   };
 
-  // Joystick via pan
   const stick = useRef({ active: false, ox: 0, oy: 0, x: 0, y: 0 });
   const [stickUi, setStickUi] = useState({ active: false, ox: 0, oy: 0, dx: 0, dy: 0 });
   const pan = useMemo(
@@ -223,7 +246,7 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
         },
         onPanResponderMove: (e) => {
           if (!stick.current.active) return;
-          if (session.current.paused) return;
+          if (session.current.paused || !session.current.active) return;
           const dx = e.nativeEvent.pageX - stick.current.ox;
           const dy = e.nativeEvent.pageY - stick.current.oy;
           const max = 56;
@@ -253,15 +276,18 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
 
   useEffect(() => {
     const state = AppState.addEventListener('change', (s) => {
-      if (s !== 'active' && session.current.game.status === 'playing') setPause(true);
+      if (s !== 'active' && session.current.active && session.current.game.status === 'playing') {
+        setPause(true);
+      }
     });
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
       if (screen === 'game') {
-        if (choices) {
-          onSkip();
-        } else {
-          setPause(!session.current.paused);
-        }
+        if (choices) onSkip();
+        else setPause(!session.current.paused);
+        return true;
+      }
+      if (screen === 'result') {
+        openMenu();
         return true;
       }
       return false;
@@ -280,7 +306,9 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
         <Menu
           save={save}
           selected={selectedClass}
+          location={selectedLocation}
           onSelectClass={setSelectedClass}
+          onSelectLocation={setSelectedLocation}
           onPlay={play}
           onResearch={buyResearch}
           onToggleSound={toggleSound}
@@ -318,8 +346,14 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
 
       {error ? (
         <View style={styles.error}>
-          <Text style={text(18)}>Не удалось запустить графику</Text>
-          <Text style={text(13)}>{error}</Text>
+          <Text style={text(16, colors.chalk)}>Графика</Text>
+          <Text style={text(12, colors.muted)}>{error}</Text>
+          <Text
+            style={[text(14, colors.cyan), { marginTop: 12 }]}
+            onPress={() => setError(null)}
+          >
+            Закрыть
+          </Text>
         </View>
       ) : null}
     </View>
@@ -329,10 +363,14 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#07090C', overflow: 'hidden' },
   error: {
-    ...StyleSheet.absoluteFillObject,
-    padding: 24,
-    gap: 8,
-    justifyContent: 'center',
-    backgroundColor: colors.ink,
+    position: 'absolute',
+    left: 20,
+    right: 20,
+    bottom: 40,
+    padding: 14,
+    borderRadius: 12,
+    backgroundColor: 'rgba(10,12,16,0.92)',
+    borderWidth: 1,
+    borderColor: colors.panelBorder,
   },
 });

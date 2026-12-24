@@ -31,6 +31,8 @@ import {
   xpForLevel,
   type ArtifactId,
   type ClassId,
+  type LocationId,
+  LOCATIONS,
   type EnemyKind,
   type MagicId,
   type OrbSize,
@@ -237,6 +239,7 @@ export class Game {
   altars: Altar[] = [];
 
   classId: ClassId;
+  locationId: LocationId;
   research: ResearchState;
 
   // derived combat stats (recomputed on level-up / start)
@@ -255,8 +258,9 @@ export class Game {
   private events: GameEvent[] = [];
   private classDef;
 
-  constructor(classId: ClassId = 'wizard', research: ResearchState = emptyResearch()) {
+  constructor(classId: ClassId = 'wizard', research: ResearchState = emptyResearch(), locationId: LocationId = 'forest') {
     this.classId = classId;
+    this.locationId = locationId;
     this.research = { ...research };
     this.classDef = CLASSES.find((c) => c.id === classId) ?? CLASSES[0];
 
@@ -401,6 +405,8 @@ export class Game {
 
   /** Joystick input −1..1 */
   setInput(x: number, y: number) {
+    if (!Number.isFinite(x)) x = 0;
+    if (!Number.isFinite(y)) y = 0;
     const l = Math.hypot(x, y);
     if (l > 1) {
       x /= l;
@@ -448,10 +454,22 @@ export class Game {
 
   private updatePlayer(dt: number) {
     const p = this.player;
-    p.vx = this.inputX * p.speed;
-    p.vy = this.inputY * p.speed;
+    const ix = Number.isFinite(this.inputX) ? this.inputX : 0;
+    const iy = Number.isFinite(this.inputY) ? this.inputY : 0;
+    p.vx = ix * p.speed;
+    p.vy = iy * p.speed;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) {
+      p.x = 0;
+      p.y = 0;
+    }
+    // soft world bound so camera never loses the run
+    const B = 2000;
+    if (p.x > B) p.x = B;
+    if (p.x < -B) p.x = -B;
+    if (p.y > B) p.y = B;
+    if (p.y < -B) p.y = -B;
     if (p.vx !== 0 || p.vy !== 0) p.facing = Math.atan2(p.vy, p.vx);
   }
 
@@ -768,12 +786,15 @@ export class Game {
     const alive: Enemy[] = [];
     for (const e of this.enemies) {
       if (e.hp <= 0) continue;
+      if (!Number.isFinite(e.x) || !Number.isFinite(e.y)) continue;
       e.flash = Math.max(0, e.flash - dt);
       e.slow = Math.max(0, e.slow - dt);
       const slowMul = e.slow > 0 ? 0.45 : 1;
       const [dx, dy] = norm(p.x - e.x, p.y - e.y);
       e.x += dx * e.speed * slowMul * dt;
       e.y += dy * e.speed * slowMul * dt;
+      // despawn if absurdly far (keeps sim stable)
+      if (Math.hypot(e.x - p.x, e.y - p.y) > 55) continue;
       alive.push(e);
     }
     this.enemies = alive;

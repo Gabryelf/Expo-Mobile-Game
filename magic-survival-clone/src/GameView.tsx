@@ -9,6 +9,8 @@ export type Session = {
   game: Game;
   paused: boolean;
   settled: boolean;
+  /** Only simulate+render combat when true */
+  active: boolean;
 };
 
 type Props = {
@@ -38,15 +40,31 @@ export function GameView({ session, onFrame, onError }: Props) {
     const tick = () => {
       frame.current = requestAnimationFrame(tick);
       const now = performance.now();
-      const dt = Math.min((now - last) / 1000, 1 / 15);
+      const dt = Math.min((now - last) / 1000, 1 / 20);
       last = now;
       const current = session.current;
-      if (current.paused) return;
+      if (!current) return;
 
-      const steps = dt > 1 / 40 ? 2 : 1;
-      for (let i = 0; i < steps; i++) current.game.update(dt / steps);
-      callbacks.current.onFrame(current);
-      renderer.render(current.game, dt);
+      // Menu / result: do not simulate the run (fixes false "defeat" on menu)
+      if (!current.active || current.paused) {
+        // Still paint a calm backdrop so GL surface stays valid
+        try {
+          renderer.renderIdle(current.game);
+        } catch {
+          /* ignore transient GL errors */
+        }
+        return;
+      }
+
+      try {
+        const steps = dt > 1 / 35 ? 2 : 1;
+        for (let i = 0; i < steps; i++) current.game.update(dt / steps);
+        callbacks.current.onFrame(current);
+        renderer.render(current.game, dt);
+      } catch (err) {
+        // Prevent hard crash; report once via console equivalent
+        callbacks.current.onError(err instanceof Error ? err.message : String(err));
+      }
     };
     tick();
   };

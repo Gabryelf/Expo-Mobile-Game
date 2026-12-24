@@ -1,10 +1,11 @@
 /**
- * Top-down renderer — Magic Survival inspired dark sketch look.
+ * Magic Survival–style top-down renderer.
+ * Silhouette entities, location-tinted backgrounds, soft glows.
  */
 
 import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import type { Game } from '../game/engine';
-import { ENEMIES, MAGICS, ORB_RADIUS, PLAYER_RADIUS } from '../game/config';
+import { ENEMIES, LOCATIONS, MAGICS, ORB_RADIUS, PLAYER_RADIUS } from '../game/config';
 
 const VS = `#version 300 es
 precision highp float;
@@ -14,6 +15,7 @@ uniform vec2 uCam;
 uniform float uZoom;
 void main() {
   vec2 screen = (aPos - uCam) * uZoom;
+  // y flip for typical GL if needed — keep natural
   vec2 ndc = vec2(screen.x / uRes.x * 2.0, screen.y / uRes.y * 2.0);
   gl_Position = vec4(ndc, 0.0, 1.0);
 }`;
@@ -38,7 +40,8 @@ function compile(gl: WebGL2RenderingContext, type: number, src: string) {
 }
 
 function hexToRgb(hex: string): [number, number, number] {
-  const n = parseInt(hex.replace('#', ''), 16);
+  const h = hex.replace('#', '');
+  const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
   return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
@@ -72,17 +75,44 @@ export class Renderer {
     this.uAlpha = gl.getUniformLocation(prog, 'uAlpha')!;
   }
 
-  private circle(cx: number, cy: number, r: number, segments = 22) {
+  private begin(camX: number, camY: number, zoom: number) {
+    const gl = this.gl;
+    const w = gl.drawingBufferWidth;
+    const h = gl.drawingBufferHeight;
+    gl.viewport(0, 0, w, h);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(this.prog);
+    gl.uniform2f(this.uRes, w, h);
+    gl.uniform2f(this.uCam, camX, camY);
+    gl.uniform1f(this.uZoom, zoom);
+    return { w, h };
+  }
+
+  private drawPoly(data: Float32Array, color: string, alpha = 1) {
+    const gl = this.gl;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const [r, g, b] = hexToRgb(color);
+    gl.uniform3f(this.uColor, r, g, b);
+    gl.uniform1f(this.uAlpha, alpha);
+    gl.drawArrays(gl.TRIANGLES, 0, data.length / 2);
+  }
+
+  private circle(cx: number, cy: number, r: number, segments = 20) {
     const verts: number[] = [];
-    for (let i = 0; i < segments; i++) {
-      const a0 = (i / segments) * Math.PI * 2;
-      const a1 = ((i + 1) / segments) * Math.PI * 2;
+    const segs = Math.max(8, segments);
+    for (let i = 0; i < segs; i++) {
+      const a0 = (i / segs) * Math.PI * 2;
+      const a1 = ((i + 1) / segs) * Math.PI * 2;
       verts.push(cx, cy, cx + Math.cos(a0) * r, cy + Math.sin(a0) * r, cx + Math.cos(a1) * r, cy + Math.sin(a1) * r);
     }
     return new Float32Array(verts);
   }
 
-  private ring(cx: number, cy: number, rInner: number, rOuter: number, segments = 28) {
+  private ring(cx: number, cy: number, rInner: number, rOuter: number, segments = 24) {
     const verts: number[] = [];
     for (let i = 0; i < segments; i++) {
       const a0 = (i / segments) * Math.PI * 2;
@@ -100,159 +130,247 @@ export class Renderer {
     return new Float32Array(verts);
   }
 
-  private drawPoly(data: Float32Array, color: string, alpha = 1) {
-    const gl = this.gl;
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
-    gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    const [r, g, b] = hexToRgb(color);
-    gl.uniform3f(this.uColor, r, g, b);
-    gl.uniform1f(this.uAlpha, alpha);
-    gl.drawArrays(gl.TRIANGLES, 0, data.length / 2);
+  /** Simple triangle fan for robe / hat shapes */
+  private fan(cx: number, cy: number, pts: [number, number][]) {
+    const verts: number[] = [];
+    for (let i = 1; i < pts.length - 1; i++) {
+      verts.push(cx + pts[0][0], cy + pts[0][1], cx + pts[i][0], cy + pts[i][1], cx + pts[i + 1][0], cy + pts[i + 1][1]);
+    }
+    // if only 3 points
+    if (pts.length === 3) {
+      return new Float32Array([
+        cx + pts[0][0], cy + pts[0][1],
+        cx + pts[1][0], cy + pts[1][1],
+        cx + pts[2][0], cy + pts[2][1],
+      ]);
+    }
+    return new Float32Array(verts);
   }
 
-  private drawCircle(x: number, y: number, r: number, color: string, alpha = 1) {
-    this.drawPoly(this.circle(x, y, r), color, alpha);
+  private drawCircle(x: number, y: number, r: number, color: string, alpha = 1, segs = 20) {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(r) || r <= 0) return;
+    this.drawPoly(this.circle(x, y, r, segs), color, alpha);
   }
 
   private drawRing(x: number, y: number, ri: number, ro: number, color: string, alpha = 1) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
     this.drawPoly(this.ring(x, y, ri, ro), color, alpha);
   }
 
-  render(game: Game, _dt: number, _dim = 0) {
+  private loc(game: Game) {
+    return LOCATIONS.find((l) => l.id === game.locationId) ?? LOCATIONS[0];
+  }
+
+  /** Static backdrop while menu is open */
+  renderIdle(game: Game) {
     const gl = this.gl;
+    const loc = this.loc(game);
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    gl.clearColor(loc.bg[0], loc.bg[1], loc.bg[2], 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.endFrameEXP();
+  }
+
+  private drawPlayer(x: number, y: number, facing: number, inv: boolean, accent: string) {
+    const body = inv ? '#FFFFFF' : '#E8F0EE';
+    const dark = inv ? '#CCCCCC' : '#12141A';
+    // soft aura
+    this.drawCircle(x, y, PLAYER_RADIUS * 1.55, accent, 0.12);
+    this.drawRing(x, y, PLAYER_RADIUS * 1.2, PLAYER_RADIUS * 1.45, accent, 0.35);
+    // robe (triangle)
+    const robe = this.fan(x, y, [
+      [0, -0.55],
+      [-0.48, 0.5],
+      [0.48, 0.5],
+    ]);
+    this.drawPoly(robe, dark, 0.95);
+    // head
+    this.drawCircle(x, y - 0.22, 0.22, body, 1, 14);
+    // hat brim
+    this.drawCircle(x, y - 0.38, 0.32, dark, 1, 14);
+    // hat cone
+    const hat = this.fan(x, y, [
+      [0, -0.95],
+      [-0.22, -0.38],
+      [0.22, -0.38],
+    ]);
+    this.drawPoly(hat, dark, 1);
+    // facing pip
+    const fx = x + Math.cos(facing) * 0.55;
+    const fy = y + Math.sin(facing) * 0.55;
+    this.drawCircle(fx, fy, 0.09, accent, 0.9, 10);
+  }
+
+  private drawEnemy(x: number, y: number, r: number, kind: string, flash: boolean, tint: string) {
+    if (flash) {
+      this.drawCircle(x, y, r * 1.08, '#FFFFFF', 0.95);
+      return;
+    }
+    const core = kind === 'boss' ? '#3A1010' : kind === 'elite' ? '#2A1035' : tint;
+    // blobby silhouette: body + lobes
+    this.drawCircle(x, y, r, core, 1, 16);
+    this.drawCircle(x - r * 0.35, y - r * 0.25, r * 0.45, core, 1, 12);
+    this.drawCircle(x + r * 0.3, y - r * 0.2, r * 0.4, core, 1, 12);
+    // eyes
+    if (kind === 'elite' || kind === 'boss' || kind === 'tank') {
+      this.drawCircle(x - r * 0.22, y - r * 0.1, r * 0.12, '#FF4455', 0.95, 8);
+      this.drawCircle(x + r * 0.22, y - r * 0.1, r * 0.12, '#FF4455', 0.95, 8);
+    } else {
+      this.drawCircle(x - r * 0.18, y - r * 0.08, r * 0.08, '#E8F0EE', 0.35, 8);
+      this.drawCircle(x + r * 0.18, y - r * 0.08, r * 0.08, '#E8F0EE', 0.35, 8);
+    }
+  }
+
+  private drawSkillProj(x: number, y: number, r: number, magic: string, color: string) {
+    this.drawCircle(x, y, r * 2.1, color, 0.12);
+    this.drawCircle(x, y, r, color, 0.95);
+    // glyph accent
+    if (magic === 'fireball' || magic === 'meteor') {
+      this.drawCircle(x, y, r * 0.45, '#FFE8A0', 0.85, 10);
+    } else if (magic === 'bolt' || magic === 'laser' || magic === 'arcane') {
+      this.drawCircle(x, y, r * 0.35, '#FFFFFF', 0.7, 8);
+    }
+  }
+
+  render(game: Game, _dt: number) {
+    const gl = this.gl;
+    const loc = this.loc(game);
+    const px = Number.isFinite(game.player.x) ? game.player.x : 0;
+    const py = Number.isFinite(game.player.y) ? game.player.y : 0;
+
+    gl.clearColor(loc.bg[0], loc.bg[1], loc.bg[2], 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+
     const w = gl.drawingBufferWidth;
     const h = gl.drawingBufferHeight;
-
-    gl.viewport(0, 0, w, h);
-    // deep ink teal-black
-    gl.clearColor(0.035, 0.045, 0.055, 1);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.useProgram(this.prog);
-
     const zoom = Math.min(w, h) / 26;
-    gl.uniform2f(this.uRes, w, h);
-    gl.uniform2f(this.uCam, game.player.x, game.player.y);
-    gl.uniform1f(this.uZoom, zoom);
+    this.begin(px, py, zoom);
 
-    const px = game.player.x;
-    const py = game.player.y;
-
-    // subtle grid
-    const step = 3.5;
-    const gx0 = Math.floor((px - 20) / step) * step;
-    const gy0 = Math.floor((py - 20) / step) * step;
-    for (let ix = 0; ix < 14; ix++) {
-      for (let iy = 0; iy < 14; iy++) {
+    // ground grid / tiles
+    const step = 3.2;
+    const gx0 = Math.floor((px - 22) / step) * step;
+    const gy0 = Math.floor((py - 22) / step) * step;
+    for (let ix = 0; ix < 16; ix++) {
+      for (let iy = 0; iy < 16; iy++) {
         const x = gx0 + ix * step;
         const y = gy0 + iy * step;
-        this.drawCircle(x, y, 0.05, '#1A2A28', 0.55);
+        this.drawCircle(x, y, 0.06, loc.grid, 0.45, 8);
+      }
+    }
+    // sparse "trees/ruins" markers by location
+    for (let i = 0; i < 18; i++) {
+      const seed = Math.sin(i * 12.9898 + (game.locationId?.length ?? 1)) * 43758.5453;
+      const fx = (seed - Math.floor(seed)) * 40 - 20;
+      const fy = (Math.sin(i * 78.233) * 0.5 + 0.5) * 40 - 20;
+      const wx = Math.floor(px / 40) * 40 + fx;
+      const wy = Math.floor(py / 40) * 40 + fy;
+      if (Math.hypot(wx - px, wy - py) > 22) continue;
+      if (game.locationId === 'forest') {
+        this.drawCircle(wx, wy, 0.55, '#0A1814', 0.9, 10);
+        this.drawCircle(wx, wy - 0.35, 0.7, '#0E221C', 0.85, 10);
+      } else if (game.locationId === 'ruins') {
+        this.drawPoly(
+          this.fan(wx, wy, [
+            [-0.4, 0.5],
+            [0.4, 0.5],
+            [0.35, -0.6],
+            [-0.35, -0.55],
+          ]),
+          '#1A1210',
+          0.75
+        );
+      } else if (game.locationId === 'swamp') {
+        this.drawCircle(wx, wy, 0.9, '#0C1A0C', 0.35, 12);
+      } else if (game.locationId === 'void') {
+        this.drawRing(wx, wy, 0.3, 0.55, '#1A1A40', 0.4);
+      } else {
+        this.drawCircle(wx, wy, 0.4, '#1A0C12', 0.7, 8);
       }
     }
 
-    // auras (soft glow)
+    // auras
     for (const a of game.auras) {
-      const col = MAGICS[a.magic]?.color ?? '#88CCFF';
-      this.drawCircle(a.x, a.y, a.radius, col, 0.1);
-      this.drawRing(a.x, a.y, a.radius * 0.92, a.radius, col, 0.28);
+      const col = MAGICS[a.magic]?.color ?? loc.accent;
+      this.drawCircle(a.x, a.y, a.radius, col, 0.08);
+      this.drawRing(a.x, a.y, a.radius * 0.9, a.radius, col, 0.25);
     }
 
-    // orbs — bright XP
+    // orbs
     for (const o of game.orbs) {
       const c = o.size === 'large' ? '#C77DFF' : o.size === 'medium' ? '#FFAA44' : '#55AAFF';
-      this.drawCircle(o.x, o.y, ORB_RADIUS[o.size] * 1.6, c, 0.15);
+      this.drawCircle(o.x, o.y, ORB_RADIUS[o.size] * 1.7, c, 0.15);
       this.drawCircle(o.x, o.y, ORB_RADIUS[o.size], c, 0.95);
+      this.drawCircle(o.x, o.y, ORB_RADIUS[o.size] * 0.4, '#FFFFFF', 0.5, 8);
     }
 
     // hearts
     for (const ht of game.hearts) {
-      this.drawCircle(ht.x, ht.y, 0.38, '#FF4466', 0.2);
-      this.drawCircle(ht.x, ht.y, 0.26, '#FF6688', 0.95);
+      this.drawCircle(ht.x, ht.y, 0.36, '#FF4466', 0.2);
+      this.drawCircle(ht.x, ht.y, 0.24, '#FF6688', 0.95);
     }
 
     // chests
     for (const c of game.chests) {
       if (c.open) continue;
-      this.drawCircle(c.x, c.y, 0.7, '#F5D76E', 0.2);
-      this.drawCircle(c.x, c.y, 0.45, '#C4A035', 1);
-      this.drawCircle(c.x, c.y, 0.2, '#FFE9A0', 0.9);
+      this.drawCircle(c.x, c.y, 0.75, '#F5D76E', 0.18);
+      this.drawPoly(
+        this.fan(c.x, c.y, [
+          [-0.4, 0.35],
+          [0.4, 0.35],
+          [0.4, -0.25],
+          [-0.4, -0.25],
+        ]),
+        '#C4A035',
+        1
+      );
+      this.drawCircle(c.x, c.y + 0.05, 0.12, '#FFE9A0', 0.95, 8);
     }
 
     // altars
     for (const a of game.altars) {
       if (a.claimed) continue;
-      const col = a.kind === 'elite' ? '#C77DFF' : '#5EEAD4';
-      this.drawRing(a.x, a.y, 0.7, 0.95, col, 0.45);
-      this.drawCircle(a.x, a.y, 0.35, col, 0.85);
+      const col = a.kind === 'elite' ? '#C77DFF' : loc.accent;
+      this.drawRing(a.x, a.y, 0.65, 1.0, col, 0.4);
+      this.drawCircle(a.x, a.y, 0.32, col, 0.9);
+      this.drawCircle(a.x, a.y, 0.12, '#FFFFFF', 0.5, 8);
     }
 
-    // enemies — black silhouettes with slight color tint by kind
+    // enemies
     for (const e of game.enemies) {
-      const def = ENEMIES[e.kind];
-      if (e.flash > 0) {
-        this.drawCircle(e.x, e.y, e.radius * 1.05, '#FFFFFF', 0.95);
-      } else {
-        // soft outline
-        this.drawCircle(e.x, e.y, e.radius * 1.08, '#0A0A0A', 0.5);
-        this.drawCircle(e.x, e.y, e.radius, def.color, 1);
-        // eye gleam for elites/boss
-        if (e.kind === 'elite' || e.kind === 'boss') {
-          this.drawCircle(e.x - e.radius * 0.25, e.y - e.radius * 0.15, e.radius * 0.15, '#FF4466', 0.9);
-          this.drawCircle(e.x + e.radius * 0.25, e.y - e.radius * 0.15, e.radius * 0.15, '#FF4466', 0.9);
-          // hp ring
-          const pct = Math.max(0, e.hp / e.maxHp);
-          this.drawRing(e.x, e.y, e.radius + 0.18, e.radius + 0.28, '#44FF88', 0.35 + pct * 0.4);
-        }
+      this.drawEnemy(e.x, e.y, e.radius, e.kind, e.flash > 0, loc.enemyTint);
+      if (e.kind === 'elite' || e.kind === 'boss') {
+        const pct = Math.max(0, e.hp / e.maxHp);
+        this.drawRing(e.x, e.y, e.radius + 0.15, e.radius + 0.28, '#44FF88', 0.25 + pct * 0.45);
       }
     }
 
-    // projectiles with glow
+    // projectiles
     for (const pr of game.projectiles) {
       const col = MAGICS[pr.magic]?.color ?? '#FFFFFF';
-      this.drawCircle(pr.x, pr.y, pr.radius * 1.8, col, 0.18);
-      this.drawCircle(pr.x, pr.y, pr.radius, col, 0.95);
+      this.drawSkillProj(pr.x, pr.y, pr.radius, pr.magic, col);
     }
 
     // orbits
     for (const o of game.orbits) {
       const ox = px + Math.cos(o.angle) * o.dist;
       const oy = py + Math.sin(o.angle) * o.dist;
-      this.drawCircle(ox, oy, o.radius * 1.5, MAGICS.satellite.color, 0.15);
-      this.drawCircle(ox, oy, o.radius, MAGICS.satellite.color, 0.95);
+      this.drawSkillProj(ox, oy, o.radius, 'satellite', MAGICS.satellite.color);
     }
 
     // summons
     for (const s of game.summons) {
-      this.drawCircle(s.x, s.y, s.radius * 1.4, MAGICS.spirit.color, 0.2);
-      this.drawCircle(s.x, s.y, s.radius, MAGICS.spirit.color, 0.85);
+      this.drawCircle(s.x, s.y, s.radius * 1.5, MAGICS.spirit.color, 0.15);
+      this.drawEnemy(s.x, s.y, s.radius * 0.85, 'swarm', false, MAGICS.spirit.color);
     }
 
     // particles
     for (const p of game.particles) {
-      this.drawCircle(p.x, p.y, p.size, p.color, Math.min(1, p.life * 3));
+      this.drawCircle(p.x, p.y, p.size, p.color, Math.min(1, p.life * 3), 8);
     }
 
-    // player — chalk body + cyan accent ring
+    // player last
     const inv = game.player.iframe > 0 && Math.floor(game.player.iframe * 14) % 2 === 0;
-    if (!inv) {
-      this.drawRing(px, py, PLAYER_RADIUS * 1.15, PLAYER_RADIUS * 1.45, '#5EEAD4', 0.35);
-    }
-    this.drawCircle(px, py, PLAYER_RADIUS, inv ? '#FFFFFF' : '#E8F0EE', 1);
-    // hat-ish triangle feel via small offset circle
-    this.drawCircle(
-      px + Math.cos(game.player.facing) * 0.12,
-      py + Math.sin(game.player.facing) * 0.12 - 0.2,
-      0.22,
-      inv ? '#FFFFFF' : '#1A1A1A',
-      0.9
-    );
-    // facing
-    const fx = px + Math.cos(game.player.facing) * 0.55;
-    const fy = py + Math.sin(game.player.facing) * 0.55;
-    this.drawCircle(fx, fy, 0.1, '#5EEAD4', 0.85);
+    this.drawPlayer(px, py, game.player.facing, inv, loc.accent);
 
     gl.endFrameEXP();
   }

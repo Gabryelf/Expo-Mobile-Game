@@ -363,3 +363,66 @@ export const ARTIFACTS: Record<ArtifactId, ArtifactDef> = {
 export const MAX_MAGIC_SLOTS = 5;
 export const CHEST_INTERVAL = 42;
 export const ALTAR_INTERVAL = 70;
+
+
+// ─── Locations / stages ──────────────────────────────────────────────────────
+export type LocationId = 'forest' | 'ruins' | 'swamp' | 'void' | 'citadel';
+
+export type LocationDef = {
+  id: LocationId;
+  name: string;
+  desc: string;
+  /** clear color RGB 0-1 */
+  bg: [number, number, number];
+  grid: string;
+  accent: string;
+  enemyTint: string;
+};
+
+export const LOCATIONS: LocationDef[] = [
+  {
+    id: 'forest',
+    name: 'Array Forest',
+    desc: 'Туманный лес духов',
+    bg: [0.04, 0.07, 0.06],
+    grid: '#1A3A32',
+    accent: '#5EEAD4',
+    enemyTint: '#1A2A22',
+  },
+  {
+    id: 'ruins',
+    name: 'Broken Ruins',
+    desc: 'Разрушенные руины',
+    bg: [0.06, 0.05, 0.05],
+    grid: '#3A2A28',
+    accent: '#F5A26E',
+    enemyTint: '#2A1A18',
+  },
+  {
+    id: 'swamp',
+    name: 'Toxic Swamp',
+    desc: 'Ядовитые топи',
+    bg: [0.04, 0.06, 0.04],
+    grid: '#2A3A1A',
+    accent: '#A8E06E',
+    enemyTint: '#1A2A14',
+  },
+  {
+    id: 'void',
+    name: 'Void Shore',
+    desc: 'Берег пустоты',
+    bg: [0.03, 0.03, 0.08],
+    grid: '#1A1A3A',
+    accent: '#9B8CFF',
+    enemyTint: '#141428',
+  },
+  {
+    id: 'citadel',
+    name: 'Dark Citadel',
+    desc: 'Тёмная цитадель',
+    bg: [0.05, 0.04, 0.05],
+    grid: '#3A1A2A',
+    accent: '#FF6B8A',
+    enemyTint: '#2A1418',
+  },
+];
