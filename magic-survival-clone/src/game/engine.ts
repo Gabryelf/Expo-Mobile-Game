@@ -573,7 +573,8 @@ export class Game {
         break;
       }
       case 'orbit': {
-        this.refreshOrbits();
+        // Continuous orbit — only ensure satellites exist / match level
+        this.syncOrbits();
         break;
       }
       case 'summon': {
@@ -596,19 +597,42 @@ export class Game {
   }
 
   private refreshOrbits() {
-    const sat = this.magics.find((m) => m.id === 'satellite');
     this.orbits = [];
-    if (!sat) return;
+    this.syncOrbits(true);
+  }
+
+  /** Keep orbiting continuously; only add/remove/retune without resetting angles. */
+  private syncOrbits(forceResetAngles = false) {
+    const sat = this.magics.find((m) => m.id === 'satellite');
+    if (!sat) {
+      this.orbits = [];
+      return;
+    }
     const def = MAGICS.satellite;
     const sc = magicScale(sat.level);
     const count = Math.max(1, Math.round(def.count * sc.count));
     const dmg = def.dmg * sc.dmg * this.atkMul;
     const size = def.size * sc.size * this.sizeMul;
-    const dist = 1.6 + sat.level * 0.15;
-    for (let i = 0; i < count; i++) {
+    const dist = 1.8 + sat.level * 0.18;
+
+    // shrink if too many
+    while (this.orbits.length > count) this.orbits.pop();
+
+    // update existing
+    for (let i = 0; i < this.orbits.length; i++) {
+      const o = this.orbits[i];
+      o.dist = dist;
+      o.radius = size;
+      o.dmg = dmg;
+      if (forceResetAngles) o.angle = (i / count) * Math.PI * 2;
+    }
+    // add missing with evenly spaced angles from current set
+    while (this.orbits.length < count) {
+      const i = this.orbits.length;
+      const base = this.orbits.length ? this.orbits[0].angle : 0;
       this.orbits.push({
         magic: 'satellite',
-        angle: (i / count) * Math.PI * 2,
+        angle: base + (i / count) * Math.PI * 2,
         dist,
         radius: size,
         dmg,
@@ -727,7 +751,7 @@ export class Game {
 
   private updateOrbits(dt: number) {
     const p = this.player;
-    const spin = 2.8 * dt;
+    const spin = 3.4 * dt; // continuous full rotations
     for (const o of this.orbits) {
       o.angle += spin;
       const ox = p.x + Math.cos(o.angle) * o.dist;
@@ -959,7 +983,7 @@ export class Game {
       else if (this.magics.length < this.magicSlots) {
         this.magics.push({ id: c.id, level: 1, cd: 0.3 });
       }
-      if (c.id === 'satellite') this.refreshOrbits();
+      if (c.id === 'satellite') this.syncOrbits();
     } else if (c.type === 'passive') {
       const existing = this.passives.find((p) => p.id === c.id);
       if (existing) existing.level = c.level;

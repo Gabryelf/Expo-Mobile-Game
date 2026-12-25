@@ -255,7 +255,7 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
           const ny = l > max ? (dy / l) * max : dy;
           stick.current.x = nx;
           stick.current.y = ny;
-          session.current.game.setInput(nx / max, ny / max);
+          session.current.game.setInput(nx / max, -ny / max);
           setStickUi({ active: true, ox: stick.current.ox, oy: stick.current.oy, dx: nx, dy: ny });
         },
         onPanResponderRelease: () => {

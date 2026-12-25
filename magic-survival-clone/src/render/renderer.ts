@@ -54,6 +54,7 @@ export class Renderer {
   private uZoom: WebGLUniformLocation;
   private uColor: WebGLUniformLocation;
   private uAlpha: WebGLUniformLocation;
+  private time = 0;
 
   constructor(gl: ExpoWebGLRenderingContext) {
     this.gl = gl;
@@ -203,36 +204,74 @@ export class Renderer {
 
   private drawEnemy(x: number, y: number, r: number, kind: string, flash: boolean, tint: string) {
     if (flash) {
-      this.drawCircle(x, y, r * 1.08, '#FFFFFF', 0.95);
+      this.drawCircle(x, y, r * 1.1, '#FFFFFF', 0.95);
       return;
     }
-    const core = kind === 'boss' ? '#3A1010' : kind === 'elite' ? '#2A1035' : tint;
-    // blobby silhouette: body + lobes
-    this.drawCircle(x, y, r, core, 1, 16);
-    this.drawCircle(x - r * 0.35, y - r * 0.25, r * 0.45, core, 1, 12);
-    this.drawCircle(x + r * 0.3, y - r * 0.2, r * 0.4, core, 1, 12);
-    // eyes
-    if (kind === 'elite' || kind === 'boss' || kind === 'tank') {
-      this.drawCircle(x - r * 0.22, y - r * 0.1, r * 0.12, '#FF4455', 0.95, 8);
-      this.drawCircle(x + r * 0.22, y - r * 0.1, r * 0.12, '#FF4455', 0.95, 8);
+    const wobble = Math.sin(this.time * 6 + x * 0.7) * r * 0.06;
+    if (kind === 'runner') {
+      // elongated
+      this.drawCircle(x, y, r * 0.75, tint, 1, 12);
+      this.drawCircle(x + r * 0.35, y + wobble, r * 0.55, tint, 1, 10);
+      this.drawCircle(x - r * 0.4, y - wobble * 0.5, r * 0.4, tint, 1, 10);
+      this.drawCircle(x + r * 0.15, y - r * 0.15, r * 0.1, '#E8F0EE', 0.5, 6);
+    } else if (kind === 'tank') {
+      this.drawCircle(x, y, r * 1.05, '#1A1A28', 1, 14);
+      this.drawRing(x, y, r * 0.7, r * 0.95, '#2A2A40', 0.8);
+      this.drawCircle(x - r * 0.25, y - r * 0.1, r * 0.14, '#FF4455', 0.95, 8);
+      this.drawCircle(x + r * 0.25, y - r * 0.1, r * 0.14, '#FF4455', 0.95, 8);
+    } else if (kind === 'spitter') {
+      this.drawCircle(x, y, r, '#1A2A1A', 1, 12);
+      this.drawCircle(x, y + r * 0.35, r * 0.35, '#2A3D2A', 1, 10);
+      this.drawCircle(x, y - r * 0.1, r * 0.12, '#88FF88', 0.6, 6);
+    } else if (kind === 'elite') {
+      this.drawCircle(x, y, r * 1.05, '#2A1035', 1, 16);
+      this.drawCircle(x - r * 0.4, y - r * 0.3, r * 0.4, '#2A1035', 1, 10);
+      this.drawCircle(x + r * 0.4, y - r * 0.25, r * 0.38, '#2A1035', 1, 10);
+      this.drawCircle(x - r * 0.22, y - r * 0.05, r * 0.13, '#FF44AA', 0.95, 8);
+      this.drawCircle(x + r * 0.22, y - r * 0.05, r * 0.13, '#FF44AA', 0.95, 8);
+      this.drawRing(x, y, r * 1.1, r * 1.25, '#C77DFF', 0.25 + 0.1 * Math.sin(this.time * 4));
+    } else if (kind === 'boss') {
+      this.drawCircle(x, y, r, '#3A1010', 1, 18);
+      this.drawCircle(x - r * 0.5, y - r * 0.2, r * 0.45, '#2A0A0A', 1, 12);
+      this.drawCircle(x + r * 0.5, y - r * 0.2, r * 0.45, '#2A0A0A', 1, 12);
+      this.drawCircle(x, y + r * 0.35, r * 0.5, '#2A0A0A', 1, 12);
+      this.drawCircle(x - r * 0.28, y - r * 0.15, r * 0.16, '#FF2222', 1, 8);
+      this.drawCircle(x + r * 0.28, y - r * 0.15, r * 0.16, '#FF2222', 1, 8);
+      this.drawRing(x, y, r * 1.05, r * 1.2, '#FF4455', 0.3 + 0.15 * Math.sin(this.time * 3));
     } else {
-      this.drawCircle(x - r * 0.18, y - r * 0.08, r * 0.08, '#E8F0EE', 0.35, 8);
-      this.drawCircle(x + r * 0.18, y - r * 0.08, r * 0.08, '#E8F0EE', 0.35, 8);
+      // swarm — fuzzy ball
+      this.drawCircle(x, y, r, tint, 1, 14);
+      this.drawCircle(x - r * 0.3, y - r * 0.25 + wobble, r * 0.4, tint, 1, 10);
+      this.drawCircle(x + r * 0.28, y - r * 0.2 - wobble, r * 0.38, tint, 1, 10);
+      this.drawCircle(x - r * 0.15, y - r * 0.05, r * 0.07, '#E8F0EE', 0.35, 6);
+      this.drawCircle(x + r * 0.15, y - r * 0.05, r * 0.07, '#E8F0EE', 0.35, 6);
     }
   }
 
   private drawSkillProj(x: number, y: number, r: number, magic: string, color: string) {
-    this.drawCircle(x, y, r * 2.1, color, 0.12);
+    const pulse = 1 + 0.12 * Math.sin(this.time * 10 + x);
+    this.drawCircle(x, y, r * 2.4 * pulse, color, 0.1);
+    this.drawCircle(x, y, r * 1.5, color, 0.22);
     this.drawCircle(x, y, r, color, 0.95);
-    // glyph accent
     if (magic === 'fireball' || magic === 'meteor') {
       this.drawCircle(x, y, r * 0.45, '#FFE8A0', 0.85, 10);
-    } else if (magic === 'bolt' || magic === 'laser' || magic === 'arcane') {
-      this.drawCircle(x, y, r * 0.35, '#FFFFFF', 0.7, 8);
+      this.drawCircle(x - r * 0.5, y - r * 0.3, r * 0.25, color, 0.5, 8);
+    } else if (magic === 'bolt') {
+      this.drawCircle(x, y, r * 0.35, '#FFFFFF', 0.8, 8);
+      this.drawCircle(x - r * 0.7, y, r * 0.2, color, 0.4, 6);
+    } else if (magic === 'laser' || magic === 'arcane') {
+      this.drawCircle(x, y, r * 0.4, '#FFFFFF', 0.75, 8);
+    } else if (magic === 'orb') {
+      this.drawRing(x, y, r * 0.4, r * 0.85, color, 0.7);
+      this.drawCircle(x, y, r * 0.25, '#FFFFFF', 0.6, 8);
+    } else if (magic === 'satellite') {
+      this.drawRing(x, y, r * 0.5, r * 0.95, color, 0.55);
+      this.drawCircle(x, y, r * 0.35, '#FFFFFF', 0.5, 8);
     }
   }
 
-  render(game: Game, _dt: number) {
+  render(game: Game, dt: number) {
+    this.time += dt;
     const gl = this.gl;
     const loc = this.loc(game);
     const px = Number.isFinite(game.player.x) ? game.player.x : 0;
@@ -291,8 +330,16 @@ export class Renderer {
     // auras
     for (const a of game.auras) {
       const col = MAGICS[a.magic]?.color ?? loc.accent;
-      this.drawCircle(a.x, a.y, a.radius, col, 0.08);
-      this.drawRing(a.x, a.y, a.radius * 0.9, a.radius, col, 0.25);
+      const pulse = 1 + 0.05 * Math.sin(this.time * 8);
+      this.drawCircle(a.x, a.y, a.radius * pulse, col, 0.08);
+      this.drawRing(a.x, a.y, a.radius * 0.88 * pulse, a.radius * pulse, col, 0.28);
+      if (a.magic === 'electric') {
+        const ang = this.time * 5;
+        for (let k = 0; k < 3; k++) {
+          const aa = ang + (k * Math.PI * 2) / 3;
+          this.drawCircle(a.x + Math.cos(aa) * a.radius * 0.7, a.y + Math.sin(aa) * a.radius * 0.7, 0.12, col, 0.5, 8);
+        }
+      }
     }
 
     // orbs

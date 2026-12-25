@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Choice, OwnedMagic } from '../game/engine';
 import { ARTIFACTS, MAGICS, PASSIVES, type ArtifactId, type MagicId } from '../game/config';
+import { ArtifactIcon, MagicIcon, PassiveIcon } from './Icons';
 import { colors, panel, text } from './theme';
 
 export type HudState = {
@@ -121,8 +122,8 @@ export function Hud({
             const cdPct = Math.max(0, Math.min(1, m.cd / Math.max(0.01, def.cd)));
             return (
               <View key={m.id} style={styles.skillSlot}>
-                <View style={[styles.skillIcon, { borderColor: def.color }]}>
-                  <View style={[styles.skillFill, { backgroundColor: def.color }]} />
+                <View style={{ position: 'relative' }}>
+                  <MagicIcon id={m.id} size={30} />
                   {cdPct > 0.05 && (
                     <View style={[styles.skillCd, { height: `${cdPct * 100}%` }]} />
                   )}
@@ -132,9 +133,7 @@ export function Hud({
             );
           })}
           {hud.artifacts.slice(0, 4).map((id) => (
-            <View key={id} style={styles.artChip}>
-              <View style={[styles.artDot, { backgroundColor: ARTIFACTS[id].color }]} />
-            </View>
+            <ArtifactIcon key={id} id={id} size={22} />
           ))}
         </View>
       )}
@@ -152,9 +151,13 @@ export function Hud({
             const lab = choiceLabel(c);
             return (
               <Pressable key={i} style={styles.choice} onPress={() => onChoose(i)}>
-                <View style={[styles.choiceIcon, { borderColor: lab.color }]}>
-                  <View style={[styles.choiceIconFill, { backgroundColor: lab.color }]} />
-                </View>
+                {c.type === 'magic' ? (
+                  <MagicIcon id={c.id} size={36} />
+                ) : c.type === 'passive' ? (
+                  <PassiveIcon id={c.id} size={36} />
+                ) : (
+                  <ArtifactIcon id={c.id} size={36} />
+                )}
                 <View style={{ flex: 1 }}>
                   <View style={styles.choiceHead}>
                     <Text style={text(14, colors.chalk)}>{lab.title}</Text>
@@ -188,10 +191,13 @@ export function Hud({
               const def = MAGICS[m.id];
               return (
                 <View key={m.id} style={styles.manageRow}>
-                  <View style={[styles.manageDot, { backgroundColor: def.color }]} />
+                  <MagicIcon id={m.id} size={28} />
                   <View style={{ flex: 1 }}>
                     <Text style={text(13, colors.chalk)}>
                       {def.name} · Lv {m.level}
+                    </Text>
+                    <Text style={text(10, colors.muted)} numberOfLines={2}>
+                      {def.desc}
                     </Text>
                   </View>
                   {hud.magics.length > 1 ? (

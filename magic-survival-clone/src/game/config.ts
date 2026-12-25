@@ -48,7 +48,7 @@ export const MAGICS: Record<MagicId, MagicDef> = {
   bolt: {
     id: 'bolt',
     name: 'Magic Bolt',
-    desc: 'Быстрые снаряды в ближайших',
+    desc: 'Базовый самонаводящийся снаряд. Летит к ближайшему врагу. С уровнем: больше снарядов, выше урон, быстрее перезарядка.',
     cd: 0.85,
     dmg: 18,
     count: 1,
@@ -62,7 +62,7 @@ export const MAGICS: Record<MagicId, MagicDef> = {
   fireball: {
     id: 'fireball',
     name: 'Fireball',
-    desc: 'Медленный шар со взрывом',
+    desc: 'Медленный огненный шар. При попадании или в конце пути взрывается и наносит урон по площади вокруг точки взрыва.',
     cd: 1.6,
     dmg: 42,
     count: 1,
@@ -76,7 +76,7 @@ export const MAGICS: Record<MagicId, MagicDef> = {
   electric: {
     id: 'electric',
     name: 'Electric Zone',
-    desc: 'Зона урона вокруг себя',
+    desc: 'Электрическое поле вокруг персонажа. Периодически бьёт всех врагов в радиусе. Идеально против плотных орд рядом с вами.',
     cd: 0.55,
     dmg: 14,
     count: 1,
@@ -90,7 +90,7 @@ export const MAGICS: Record<MagicId, MagicDef> = {
   satellite: {
     id: 'satellite',
     name: 'Satellite',
-    desc: 'Орбитальные снаряды',
+    desc: 'Спутники непрерывно вращаются вокруг вас по орбите и наносят урон при касании. С уровнем растёт число спутников и радиус орбиты.',
     cd: 0.4,
     dmg: 16,
     count: 2,
@@ -104,7 +104,7 @@ export const MAGICS: Record<MagicId, MagicDef> = {
   spirit: {
     id: 'spirit',
     name: 'Spirit',
-    desc: 'Призрак атакует ближайших',
+    desc: 'Призывает духа-фамильяра. Он преследует ближайших врагов и бьёт вблизи. Живёт несколько секунд, затем призывается снова.',
     cd: 2.2,
     dmg: 28,
     count: 1,
@@ -118,7 +118,7 @@ export const MAGICS: Record<MagicId, MagicDef> = {
   blizzard: {
     id: 'blizzard',
     name: 'Blizzard',
-    desc: 'Морозная область + замедление',
+    desc: 'Зона холода в области рядом с врагами. Наносит урон и сильно замедляет всех, кто внутри. Хорошо для контроля.',
     cd: 2.8,
     dmg: 22,
     count: 1,
@@ -132,7 +132,7 @@ export const MAGICS: Record<MagicId, MagicDef> = {
   arcane: {
     id: 'arcane',
     name: 'Arcane Ray',
-    desc: 'Луч в случайном направлении',
+    desc: 'Проникающий луч в случайном направлении. Быстрый, хорошо прочищает линию врагов. С уровнем — больше лучей за каст.',
     cd: 1.1,
     dmg: 32,
     count: 1,
@@ -146,7 +146,7 @@ export const MAGICS: Record<MagicId, MagicDef> = {
   meteor: {
     id: 'meteor',
     name: 'Meteor',
-    desc: 'Падающие метеориты',
+    desc: 'С неба падают метеориты в зоны скопления врагов. Высокий разовый урон по площади, длинная перезарядка.',
     cd: 3.4,
     dmg: 55,
     count: 2,
@@ -160,7 +160,7 @@ export const MAGICS: Record<MagicId, MagicDef> = {
   laser: {
     id: 'laser',
     name: 'Laser',
-    desc: 'Луч к ближайшему врагу',
+    desc: 'Частый тонкий луч к ближайшему врагу. Низкий урон за тик, но очень высокая скорость атаки — «сжигает» цели.',
     cd: 0.15,
     dmg: 9,
     count: 1,
@@ -174,7 +174,7 @@ export const MAGICS: Record<MagicId, MagicDef> = {
   orb: {
     id: 'orb',
     name: 'Mana Orb',
-    desc: 'Рикошетящий снаряд',
+    desc: 'Снаряд, который рикошетит между врагами. Несколько пробитий и отскоков — эффективен против групп.',
     cd: 1.3,
     dmg: 24,
     count: 1,
@@ -219,16 +219,16 @@ export type PassiveDef = {
 };
 
 export const PASSIVES: Record<PassiveId, PassiveDef> = {
-  might: { id: 'might', name: 'Might', desc: '+12% урон всей магии', maxLv: 5, perLevel: 0.12 },
-  haste: { id: 'haste', name: 'Haste', desc: '+8% скорость атаки', maxLv: 5, perLevel: 0.08 },
-  size: { id: 'size', name: 'Amplify', desc: '+10% размер заклинаний', maxLv: 5, perLevel: 0.1 },
-  cooldown: { id: 'cooldown', name: 'Cooldown', desc: '-7% время перезарядки', maxLv: 5, perLevel: 0.07 },
-  vitality: { id: 'vitality', name: 'Vitality', desc: '+25 макс. HP', maxLv: 5, perLevel: 25 },
-  magnet: { id: 'magnet', name: 'Magnet', desc: '+20% радиус сбора', maxLv: 5, perLevel: 0.2 },
-  swift: { id: 'swift', name: 'Swift', desc: '+8% скорость движения', maxLv: 5, perLevel: 0.08 },
-  greed: { id: 'greed', name: 'Greed', desc: '+10% XP', maxLv: 3, perLevel: 0.1 },
-  armor: { id: 'armor', name: 'Armor', desc: '-8% получаемый урон', maxLv: 5, perLevel: 0.08 },
-  recovery: { id: 'recovery', name: 'Recovery', desc: 'Реген 1.5 HP/с', maxLv: 3, perLevel: 1.5 },
+  might: { id: 'might', name: 'Might', desc: 'Увеличивает урон всех активных магий на 12% за уровень. Ключ к дамагу в середине забега.', maxLv: 5, perLevel: 0.12 },
+  haste: { id: 'haste', name: 'Haste', desc: 'Ускоряет все касты: −8% к кулдауну магий за уровень (мультипликативно с Cooldown).', maxLv: 5, perLevel: 0.08 },
+  size: { id: 'size', name: 'Amplify', desc: '+10% к размеру/радиусу заклинаний за уровень. Больше попаданий по ордам.', maxLv: 5, perLevel: 0.1 },
+  cooldown: { id: 'cooldown', name: 'Cooldown', desc: '−7% времени перезарядки всех магий за уровень. Синергия с Haste.', maxLv: 5, perLevel: 0.07 },
+  vitality: { id: 'vitality', name: 'Vitality', desc: '+25 к максимальному HP за уровень. Позволяет пережить случайные касания.', maxLv: 5, perLevel: 25 },
+  magnet: { id: 'magnet', name: 'Magnet', desc: '+20% к радиусу подбора XP-орбов и сердец. Быстрее качаетесь, меньше бегаете.', maxLv: 5, perLevel: 0.2 },
+  swift: { id: 'swift', name: 'Swift', desc: '+8% скорости движения за уровень. Важнее на поздних минутах при плотных ордах.', maxLv: 5, perLevel: 0.08 },
+  greed: { id: 'greed', name: 'Greed', desc: '+10% получаемого опыта за уровень. Быстрее открывает сильные билды.', maxLv: 3, perLevel: 0.1 },
+  armor: { id: 'armor', name: 'Armor', desc: '−8% входящего урона за уровень. Стакается мультипликативно с артефактами.', maxLv: 5, perLevel: 0.08 },
+  recovery: { id: 'recovery', name: 'Recovery', desc: 'Регенерация +1.5 HP/с за уровень. Лечит вне боя и между волнами.', maxLv: 3, perLevel: 1.5 },
 };
 
 // ─── Starting classes ────────────────────────────────────────────────────────
@@ -350,14 +350,14 @@ export type ArtifactDef = {
 };
 
 export const ARTIFACTS: Record<ArtifactId, ArtifactDef> = {
-  forcefield: { id: 'forcefield', name: 'Force Field', desc: '+0.3с неуязвимости после удара', color: '#7EC8FF' },
-  magnetring: { id: 'magnetring', name: 'Magnet Ring', desc: '+40% радиус сбора', color: '#C77DFF' },
-  bloodstone: { id: 'bloodstone', name: 'Bloodstone', desc: '+40 макс. HP, +1 HP/с', color: '#FF5566' },
-  chronometer: { id: 'chronometer', name: 'Chronometer', desc: '-12% кулдаун магий', color: '#F5D76E' },
-  spellbag: { id: 'spellbag', name: 'Spell Bag', desc: '+1 слот активной магии', color: '#55FFAA' },
-  boots: { id: 'boots', name: 'Wind Boots', desc: '+15% скорость', color: '#A8D8FF' },
-  crown: { id: 'crown', name: 'Arcane Crown', desc: '+18% урон магий', color: '#FF9CE8' },
-  shield: { id: 'shield', name: 'Ward Shield', desc: '-15% входящий урон', color: '#88AADD' },
+  forcefield: { id: 'forcefield', name: 'Force Field', desc: 'После получения урона даёт +0.3 с неуязвимости. Помогает выходить из окружения.', color: '#7EC8FF' },
+  magnetring: { id: 'magnetring', name: 'Magnet Ring', desc: '+40% к радиусу сбора орбов и сердец. Орбы сами летят к вам с большей дистанции.', color: '#C77DFF' },
+  bloodstone: { id: 'bloodstone', name: 'Bloodstone', desc: '+40 макс. HP и +1 HP/с регена. Базовый танк-артефакт.', color: '#FF5566' },
+  chronometer: { id: 'chronometer', name: 'Chronometer', desc: '−12% кулдаун всех магий. Ускоряет весь билд.', color: '#F5D76E' },
+  spellbag: { id: 'spellbag', name: 'Spell Bag', desc: '+1 слот активной магии (можно держать больше заклинаний одновременно).', color: '#55FFAA' },
+  boots: { id: 'boots', name: 'Wind Boots', desc: '+15% скорости передвижения. Критично против быстрых runner-ов.', color: '#A8D8FF' },
+  crown: { id: 'crown', name: 'Arcane Crown', desc: '+18% урона всей магии. Прямой буст DPS.', color: '#FF9CE8' },
+  shield: { id: 'shield', name: 'Ward Shield', desc: '−15% входящего урона. Снижает урон от касаний элит и боссов.', color: '#88AADD' },
 };
 
 export const MAX_MAGIC_SLOTS = 5;
