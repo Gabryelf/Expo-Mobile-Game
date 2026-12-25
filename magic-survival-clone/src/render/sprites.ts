@@ -1,4 +1,4 @@
-/** PNG sprite module — single frames only (no animation sheets in icons). */
+/** PNG sprite module — single frames + walk/attack cycles. */
 
 export const PLAYER_WALK = [
   require('../../assets/sprites/player/walk_00.png'),
@@ -12,6 +12,10 @@ export const PLAYER_WALK = [
 ];
 
 export const PLAYER_IDLE = require('../../assets/sprites/player/idle.png');
+export const PLAYER_ATTACK = [
+  require('../../assets/sprites/player/attack_0.png'),
+  require('../../assets/sprites/player/attack_1.png'),
+];
 
 export const ENEMY_FRAMES = {
   swarm: [

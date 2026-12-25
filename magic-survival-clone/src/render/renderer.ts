@@ -185,7 +185,7 @@ export class Renderer {
     const palette = palettes[loc.id] ?? palettes.forest;
     const accent = loc.grid ?? '#3A4A40';
 
-    const half = 14;
+    const half = 30;
     const gx0 = Math.floor((px - half) / TILE);
     const gy0 = Math.floor((py - half) / TILE);
     const count = Math.ceil((half * 2) / TILE) + 2;
@@ -217,79 +217,162 @@ export class Renderer {
     }
   }
 
-  private drawPlayer(x: number, y: number, facing: number, inv: boolean, accent: string) {
-    const body = inv ? '#FFFFFF' : '#E8F0EE';
-    const dark = inv ? '#CCCCCC' : '#12141A';
-    // soft aura
-    this.drawCircle(x, y, PLAYER_RADIUS * 1.55, accent, 0.12);
-    this.drawRing(x, y, PLAYER_RADIUS * 1.2, PLAYER_RADIUS * 1.45, accent, 0.35);
-    // robe (triangle)
-    const robe = this.fan(x, y, [
-      [0, -0.55],
-      [-0.48, 0.5],
-      [0.48, 0.5],
-    ]);
-    this.drawPoly(robe, dark, 0.95);
+  private drawPlayer(
+    x: number,
+    y: number,
+    facing: number,
+    inv: boolean,
+    accent: string,
+    moving: boolean,
+    attacking: boolean
+  ) {
+    const body = inv ? '#FFFFFF' : '#E8DCC8';
+    const robe = inv ? '#A0A8C0' : '#3A4570';
+    const robeDark = inv ? '#707890' : '#2A3050';
+    const hat = inv ? '#606880' : '#2A2048';
+    // walk cycle phase
+    const phase = moving ? Math.floor(this.time * 8) % 4 : 0;
+    const legA = moving ? (phase === 0 || phase === 3 ? 0.12 : -0.08) : 0;
+    const legB = moving ? -legA : 0;
+    const bob = moving ? Math.sin(this.time * 10) * 0.04 : 0;
+    const cy = y + bob;
+
+    // aura
+    this.drawCircle(x, cy, PLAYER_RADIUS * 1.5, accent, 0.1);
+    // legs (pixel blocks)
+    this.drawPoly(
+      new Float32Array([
+        x - 0.22, cy + 0.25 + legA, x - 0.08, cy + 0.25 + legA, x - 0.08, cy + 0.5 + legA,
+        x - 0.22, cy + 0.25 + legA, x - 0.08, cy + 0.5 + legA, x - 0.22, cy + 0.5 + legA,
+      ]),
+      robeDark,
+      1
+    );
+    this.drawPoly(
+      new Float32Array([
+        x + 0.08, cy + 0.25 + legB, x + 0.22, cy + 0.25 + legB, x + 0.22, cy + 0.5 + legB,
+        x + 0.08, cy + 0.25 + legB, x + 0.22, cy + 0.5 + legB, x + 0.08, cy + 0.5 + legB,
+      ]),
+      robeDark,
+      1
+    );
+    // robe body
+    this.drawPoly(
+      this.fan(x, cy, [
+        [0, -0.15],
+        [-0.42, 0.35],
+        [0.42, 0.35],
+      ]),
+      robe,
+      1
+    );
+    this.drawPoly(
+      this.fan(x, cy, [
+        [0, -0.1],
+        [-0.28, 0.28],
+        [0.28, 0.28],
+      ]),
+      robeDark,
+      0.5
+    );
     // head
-    this.drawCircle(x, y - 0.22, 0.22, body, 1, 14);
-    // hat brim
-    this.drawCircle(x, y - 0.38, 0.32, dark, 1, 14);
-    // hat cone
-    const hat = this.fan(x, y, [
-      [0, -0.95],
-      [-0.22, -0.38],
-      [0.22, -0.38],
-    ]);
-    this.drawPoly(hat, dark, 1);
-    // facing pip
-    const fx = x + Math.cos(facing) * 0.55;
-    const fy = y + Math.sin(facing) * 0.55;
-    this.drawCircle(fx, fy, 0.09, accent, 0.9, 10);
+    this.drawCircle(x, cy - 0.22, 0.2, body, 1, 12);
+    // eyes
+    this.drawCircle(x - 0.07, cy - 0.24, 0.04, '#1A1A28', 1, 6);
+    this.drawCircle(x + 0.07, cy - 0.24, 0.04, '#1A1A28', 1, 6);
+    // hat brim + cone
+    this.drawCircle(x, cy - 0.36, 0.28, hat, 1, 12);
+    this.drawPoly(
+      this.fan(x, cy, [
+        [0, -0.85],
+        [-0.2, -0.36],
+        [0.2, -0.36],
+      ]),
+      hat,
+      1
+    );
+    // staff / attack flash
+    const fx = Math.cos(facing);
+    const fy = Math.sin(facing);
+    if (attacking) {
+      this.drawCircle(x + fx * 0.7, cy + fy * 0.7, 0.18, accent, 0.9, 10);
+      this.drawCircle(x + fx * 0.9, cy + fy * 0.9, 0.1, '#FFFFFF', 0.8, 8);
+    } else {
+      this.drawCircle(x + fx * 0.55, cy + fy * 0.55, 0.08, accent, 0.85, 8);
+    }
   }
 
   private drawEnemy(x: number, y: number, r: number, kind: string, flash: boolean, tint: string) {
     if (flash) {
-      this.drawCircle(x, y, r * 1.1, '#FFFFFF', 0.95);
+      this.drawCircle(x, y, r * 1.15, '#FFFFFF', 0.95);
       return;
     }
-    const wobble = Math.sin(this.time * 6 + x * 0.7) * r * 0.06;
+    const phase = Math.floor(this.time * 6 + x * 2) % 4;
+    const bob = (phase % 2 === 0 ? 1 : -1) * r * 0.08;
+    const cy = y + bob;
+
     if (kind === 'runner') {
-      // elongated
-      this.drawCircle(x, y, r * 0.75, tint, 1, 12);
-      this.drawCircle(x + r * 0.35, y + wobble, r * 0.55, tint, 1, 10);
-      this.drawCircle(x - r * 0.4, y - wobble * 0.5, r * 0.4, tint, 1, 10);
-      this.drawCircle(x + r * 0.15, y - r * 0.15, r * 0.1, '#E8F0EE', 0.5, 6);
+      // elongated body + head bob
+      this.drawPoly(
+        new Float32Array([
+          x - r * 0.7, cy - r * 0.25, x + r * 0.5, cy - r * 0.35, x + r * 0.7, cy + r * 0.25,
+          x - r * 0.7, cy - r * 0.25, x + r * 0.7, cy + r * 0.25, x - r * 0.5, cy + r * 0.3,
+        ]),
+        tint,
+        1
+      );
+      this.drawCircle(x + r * 0.45, cy - r * 0.15, r * 0.35, tint, 1, 10);
+      this.drawCircle(x + r * 0.55, cy - r * 0.2, r * 0.08, '#FFE0E0', 0.9, 6);
+      // legs
+      this.drawCircle(x - r * 0.3, cy + r * 0.4 + bob * 0.5, r * 0.15, tint, 1, 8);
+      this.drawCircle(x + r * 0.1, cy + r * 0.4 - bob * 0.5, r * 0.15, tint, 1, 8);
     } else if (kind === 'tank') {
-      this.drawCircle(x, y, r * 1.05, '#1A1A28', 1, 14);
-      this.drawRing(x, y, r * 0.7, r * 0.95, '#2A2A40', 0.8);
-      this.drawCircle(x - r * 0.25, y - r * 0.1, r * 0.14, '#FF4455', 0.95, 8);
-      this.drawCircle(x + r * 0.25, y - r * 0.1, r * 0.14, '#FF4455', 0.95, 8);
+      this.drawPoly(
+        new Float32Array([
+          x - r, cy - r * 0.7, x + r, cy - r * 0.7, x + r, cy + r * 0.8,
+          x - r, cy - r * 0.7, x + r, cy + r * 0.8, x - r, cy + r * 0.8,
+        ]),
+        '#1A1A28',
+        1
+      );
+      this.drawPoly(
+        new Float32Array([
+          x - r * 0.65, cy - r * 0.4, x + r * 0.65, cy - r * 0.4, x + r * 0.65, cy + r * 0.5,
+          x - r * 0.65, cy - r * 0.4, x + r * 0.65, cy + r * 0.5, x - r * 0.65, cy + r * 0.5,
+        ]),
+        '#2A2A48',
+        1
+      );
+      this.drawCircle(x - r * 0.3, cy - r * 0.1, r * 0.16, '#FF3344', 1, 8);
+      this.drawCircle(x + r * 0.3, cy - r * 0.1, r * 0.16, '#FF3344', 1, 8);
     } else if (kind === 'spitter') {
-      this.drawCircle(x, y, r, '#1A2A1A', 1, 12);
-      this.drawCircle(x, y + r * 0.35, r * 0.35, '#2A3D2A', 1, 10);
-      this.drawCircle(x, y - r * 0.1, r * 0.12, '#88FF88', 0.6, 6);
+      this.drawCircle(x, cy, r, '#1A3A22', 1, 12);
+      this.drawCircle(x, cy + r * 0.4, r * 0.4, '#2A4A30', 1, 10);
+      this.drawCircle(x, cy - r * 0.05, r * 0.28, '#66FF88', 0.85, 10);
+      this.drawCircle(x - r * 0.1, cy - r * 0.05, r * 0.06, '#102010', 1, 6);
+      this.drawCircle(x + r * 0.1, cy - r * 0.05, r * 0.06, '#102010', 1, 6);
     } else if (kind === 'elite') {
-      this.drawCircle(x, y, r * 1.05, '#2A1035', 1, 16);
-      this.drawCircle(x - r * 0.4, y - r * 0.3, r * 0.4, '#2A1035', 1, 10);
-      this.drawCircle(x + r * 0.4, y - r * 0.25, r * 0.38, '#2A1035', 1, 10);
-      this.drawCircle(x - r * 0.22, y - r * 0.05, r * 0.13, '#FF44AA', 0.95, 8);
-      this.drawCircle(x + r * 0.22, y - r * 0.05, r * 0.13, '#FF44AA', 0.95, 8);
-      this.drawRing(x, y, r * 1.1, r * 1.25, '#C77DFF', 0.25 + 0.1 * Math.sin(this.time * 4));
+      this.drawCircle(x, cy, r * 1.05, '#2A1040', 1, 14);
+      this.drawCircle(x - r * 0.55, cy - r * 0.35, r * 0.4, '#2A1040', 1, 10);
+      this.drawCircle(x + r * 0.55, cy - r * 0.35, r * 0.4, '#2A1040', 1, 10);
+      this.drawCircle(x - r * 0.25, cy - r * 0.05, r * 0.14, '#FF44AA', 1, 8);
+      this.drawCircle(x + r * 0.25, cy - r * 0.05, r * 0.14, '#FF44AA', 1, 8);
+      this.drawRing(x, cy, r * 1.05, r * 1.25, '#C77DFF', 0.3 + 0.1 * Math.sin(this.time * 5));
     } else if (kind === 'boss') {
-      this.drawCircle(x, y, r, '#3A1010', 1, 18);
-      this.drawCircle(x - r * 0.5, y - r * 0.2, r * 0.45, '#2A0A0A', 1, 12);
-      this.drawCircle(x + r * 0.5, y - r * 0.2, r * 0.45, '#2A0A0A', 1, 12);
-      this.drawCircle(x, y + r * 0.35, r * 0.5, '#2A0A0A', 1, 12);
-      this.drawCircle(x - r * 0.28, y - r * 0.15, r * 0.16, '#FF2222', 1, 8);
-      this.drawCircle(x + r * 0.28, y - r * 0.15, r * 0.16, '#FF2222', 1, 8);
-      this.drawRing(x, y, r * 1.05, r * 1.2, '#FF4455', 0.3 + 0.15 * Math.sin(this.time * 3));
+      this.drawCircle(x, cy, r, '#3A1010', 1, 16);
+      this.drawCircle(x - r * 0.55, cy - r * 0.35, r * 0.48, '#2A0A0A', 1, 12);
+      this.drawCircle(x + r * 0.55, cy - r * 0.35, r * 0.48, '#2A0A0A', 1, 12);
+      this.drawCircle(x, cy + r * 0.35, r * 0.45, '#2A0A0A', 1, 12);
+      this.drawCircle(x - r * 0.28, cy - r * 0.1, r * 0.18, '#FF2222', 1, 8);
+      this.drawCircle(x + r * 0.28, cy - r * 0.1, r * 0.18, '#FF2222', 1, 8);
+      this.drawRing(x, cy, r * 1.05, r * 1.22, '#FF4455', 0.35 + 0.15 * Math.sin(this.time * 3));
     } else {
-      // swarm — fuzzy ball
-      this.drawCircle(x, y, r, tint, 1, 14);
-      this.drawCircle(x - r * 0.3, y - r * 0.25 + wobble, r * 0.4, tint, 1, 10);
-      this.drawCircle(x + r * 0.28, y - r * 0.2 - wobble, r * 0.38, tint, 1, 10);
-      this.drawCircle(x - r * 0.15, y - r * 0.05, r * 0.07, '#E8F0EE', 0.35, 6);
-      this.drawCircle(x + r * 0.15, y - r * 0.05, r * 0.07, '#E8F0EE', 0.35, 6);
+      // swarm — blobby with limb wobble
+      this.drawCircle(x, cy, r, tint, 1, 14);
+      this.drawCircle(x - r * 0.4, cy - r * 0.35 + bob, r * 0.4, tint, 1, 10);
+      this.drawCircle(x + r * 0.4, cy - r * 0.3 - bob, r * 0.38, tint, 1, 10);
+      this.drawCircle(x - r * 0.18, cy - r * 0.05, r * 0.1, '#FF5566', 0.9, 6);
+      this.drawCircle(x + r * 0.18, cy - r * 0.05, r * 0.1, '#FF5566', 0.9, 6);
     }
   }
 
@@ -453,7 +536,14 @@ export class Renderer {
 
     // player last
     const inv = game.player.iframe > 0 && Math.floor(game.player.iframe * 14) % 2 === 0;
-    this.drawPlayer(px, py, game.player.facing, inv, loc.accent);
+    const moving = Math.hypot(game.player.vx, game.player.vy) > 0.4;
+    const attacking =
+      game.player.iframe > 0.05 ||
+      game.magics.some((m) => {
+        const def = MAGICS[m.id];
+        return !!def && m.cd > def.cd * 0.55;
+      });
+    this.drawPlayer(px, py, game.player.facing, inv, loc.accent, moving, attacking);
 
     gl.endFrameEXP();
   }
