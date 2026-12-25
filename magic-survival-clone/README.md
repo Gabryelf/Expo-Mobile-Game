@@ -1,18 +1,14 @@
 # Magic Survival Clone
 
-## Fixes
-- Меню больше не симулирует забег (не появляется «Поражение» само)
-- Защита от NaN / улёта камеры; дальние враги деспавнятся
-- Ошибки GL не роняют приложение
+## Assets
+PNG icons for all magics, passives, artifacts. Player walk cycle (8 frames).  
+Enemy pixel frames (4 each). Spell art from CC0 OpenGameArt packs — see `ASSETS_CREDITS.md`.
 
-## Визуал
-- Силуэт игрока (плащ + шляпа), блобы-враги с «глазами»
-- Glow снарядов и орбов, сундуки, алтари
-- **5 локаций** с разным фоном и декором: Forest, Ruins, Swamp, Void, Citadel
+HUD uses real images via `src/ui/Icons.tsx`.  
+World renderer uses animated silhouettes + matching spell colors; sprite paths in `src/render/sprites.ts` ready for full texture upload.
 
-## Меню
-Вкладки: Игра (Subject + локация + START) · Subject · Research · Опции
-
+## Run
 ```
-npm install && npx expo start
+npm install
+npx expo start
 ```
