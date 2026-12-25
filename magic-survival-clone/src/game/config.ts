@@ -27,7 +27,11 @@ export type MagicId =
   | 'arcane'
   | 'meteor'
   | 'laser'
-  | 'orb';
+  | 'orb'
+  | 'frostnova'
+  | 'cyclone'
+  | 'tsunami'
+  | 'shield';
 
 export type MagicDef = {
   id: MagicId;
@@ -185,6 +189,62 @@ export const MAGICS: Record<MagicId, MagicDef> = {
     color: '#55FFAA',
     kind: 'projectile',
   },
+  frostnova: {
+    id: 'frostnova',
+    name: 'Frost Nova',
+    desc: 'Взрыв холода вокруг вас. Замедляет и ранит всех врагов в радиусе. Отлично для контроля орд.',
+    cd: 3.2,
+    dmg: 28,
+    count: 1,
+    size: 3.5,
+    speed: 0,
+    life: 0.5,
+    maxLv: 7,
+    color: '#9AD8FF',
+    kind: 'nova',
+  },
+  cyclone: {
+    id: 'cyclone',
+    name: 'Cyclone',
+    desc: 'Смерч, который преследует ближайших врагов и растёт в размере. Держит урон по пути.',
+    cd: 2.5,
+    dmg: 18,
+    count: 1,
+    size: 1.2,
+    speed: 5,
+    life: 4.0,
+    maxLv: 7,
+    color: '#A8E6CF',
+    kind: 'summon',
+  },
+  tsunami: {
+    id: 'tsunami',
+    name: 'Tsunami',
+    desc: 'Волна проходит через поле в случайном направлении, пробивая всех на линии.',
+    cd: 3.8,
+    dmg: 48,
+    count: 1,
+    size: 0.9,
+    speed: 12,
+    life: 1.8,
+    maxLv: 7,
+    color: '#4FC3F7',
+    kind: 'beam',
+  },
+  shield: {
+    id: 'shield',
+    name: 'Magic Shield',
+    desc: 'Краткий барьер: снижает входящий урон и отталкивает близких врагов. Утилитарная защита.',
+    cd: 6.0,
+    dmg: 8,
+    count: 1,
+    size: 2.2,
+    speed: 0,
+    life: 2.0,
+    maxLv: 5,
+    color: '#FFE082',
+    kind: 'aura',
+  },
 };
 
 export function magicScale(lv: number) {
@@ -239,17 +299,69 @@ export type ClassDef = {
   name: string;
   startMagic: MagicId;
   bonus: string;
+  lore: string;
   atkMul: number;
   spdMul: number;
   hpMul: number;
+  color: string;
 };
 
 export const CLASSES: ClassDef[] = [
-  { id: 'wizard', name: 'Wizard', startMagic: 'bolt', bonus: 'Баланс', atkMul: 1, spdMul: 1, hpMul: 1 },
-  { id: 'pyro', name: 'Pyromancer', startMagic: 'fireball', bonus: '+10% урон', atkMul: 1.1, spdMul: 1, hpMul: 1 },
-  { id: 'electro', name: 'Electromancer', startMagic: 'electric', bonus: 'Электрическая зона', atkMul: 1, spdMul: 1, hpMul: 1 },
-  { id: 'astro', name: 'Astronomer', startMagic: 'satellite', bonus: 'Спутники', atkMul: 1, spdMul: 1, hpMul: 1 },
-  { id: 'summoner', name: 'Summoner', startMagic: 'spirit', bonus: '+15% HP', atkMul: 1, spdMul: 1, hpMul: 1.15 },
+  {
+    id: 'wizard',
+    name: 'Wizard',
+    startMagic: 'bolt',
+    bonus: 'Баланс · Magic Bolt',
+    lore: 'Универсальный маг. Надёжный старт: самонаводящиеся болты, ровный урон и скорость. Подходит новичкам и гибким билдам.',
+    atkMul: 1,
+    spdMul: 1,
+    hpMul: 1,
+    color: '#7EC8FF',
+  },
+  {
+    id: 'pyro',
+    name: 'Pyromancer',
+    startMagic: 'fireball',
+    bonus: '+10% урон · Fireball',
+    lore: 'Огненный разрушитель. Взрывы по площади, высокий разовый урон. Слабее в ближнем бою — держи дистанцию.',
+    atkMul: 1.1,
+    spdMul: 1,
+    hpMul: 1,
+    color: '#FF6B2C',
+  },
+  {
+    id: 'electro',
+    name: 'Electromancer',
+    startMagic: 'electric',
+    bonus: 'Electric Zone',
+    lore: 'Повелитель тока. Постоянное поле вокруг тела жжёт орды. Идеален против плотных волн вплотную.',
+    atkMul: 1,
+    spdMul: 1,
+    hpMul: 1,
+    color: '#B8F0FF',
+  },
+  {
+    id: 'astro',
+    name: 'Astronomer',
+    startMagic: 'satellite',
+    bonus: 'Satellites',
+    lore: 'Орбитальный контроль. Спутники крутятся без остановки — пассивный урон 360°. Силён с размером и числом.',
+    atkMul: 1,
+    spdMul: 1,
+    hpMul: 1,
+    color: '#E8E8FF',
+  },
+  {
+    id: 'summoner',
+    name: 'Summoner',
+    startMagic: 'spirit',
+    bonus: '+15% HP · Spirit',
+    lore: 'Призыватель. Духи-фамильяры охотятся сами. Больше запаса HP, чтобы переживать ошибки позиционирования.',
+    atkMul: 1,
+    spdMul: 1,
+    hpMul: 1.15,
+    color: '#C9A0FF',
+  },
 ];
 
 // ─── Enemies ─────────────────────────────────────────────────────────────────
@@ -340,7 +452,11 @@ export type ArtifactId =
   | 'spellbag'
   | 'boots'
   | 'crown'
-  | 'shield';
+  | 'shield'
+  | 'embercore'
+  | 'voidlens'
+  | 'thornmail'
+  | 'manawell';
 
 export type ArtifactDef = {
   id: ArtifactId;
@@ -358,6 +474,10 @@ export const ARTIFACTS: Record<ArtifactId, ArtifactDef> = {
   boots: { id: 'boots', name: 'Wind Boots', desc: '+15% скорости передвижения. Критично против быстрых runner-ов.', color: '#A8D8FF' },
   crown: { id: 'crown', name: 'Arcane Crown', desc: '+18% урона всей магии. Прямой буст DPS.', color: '#FF9CE8' },
   shield: { id: 'shield', name: 'Ward Shield', desc: '−15% входящего урона. Снижает урон от касаний элит и боссов.', color: '#88AADD' },
+  embercore: { id: 'embercore', name: 'Ember Core', desc: '+12% урон огненных магий (Fireball, Meteor). Раскалённое ядро.', color: '#FF7043' },
+  voidlens: { id: 'voidlens', name: 'Void Lens', desc: '+15% размер всех зон и аур. Искажает пространство.', color: '#7E57C2' },
+  thornmail: { id: 'thornmail', name: 'Thorn Mail', desc: 'При касании враги получают 8 урона. Шипы на плаще.', color: '#66BB6A' },
+  manawell: { id: 'manawell', name: 'Mana Well', desc: '−10% кулдаун + небольшой реген HP. Источник эфира.', color: '#29B6F6' },
 };
 
 export const MAX_MAGIC_SLOTS = 5;

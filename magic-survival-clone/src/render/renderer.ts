@@ -230,149 +230,119 @@ export class Renderer {
     const robe = inv ? '#A0A8C0' : '#3A4570';
     const robeDark = inv ? '#707890' : '#2A3050';
     const hat = inv ? '#606880' : '#2A2048';
-    // walk cycle phase
-    const phase = moving ? Math.floor(this.time * 8) % 4 : 0;
-    const legA = moving ? (phase === 0 || phase === 3 ? 0.12 : -0.08) : 0;
+    // Slow walk cycle (~4 fps) — no flicker
+    const phase = moving ? Math.floor(this.time * 4) % 4 : 0;
+    const legA = moving ? (phase === 0 || phase === 1 ? 0.1 : -0.06) : 0;
     const legB = moving ? -legA : 0;
-    const bob = moving ? Math.sin(this.time * 10) * 0.04 : 0;
+    const bob = moving ? Math.sin(this.time * 6) * 0.03 : 0;
     const cy = y + bob;
 
-    // aura
-    this.drawCircle(x, cy, PLAYER_RADIUS * 1.5, accent, 0.1);
-    // legs (pixel blocks)
+    this.drawCircle(x, cy + 0.4, 0.32, '#000000', 0.25, 10);
+    this.drawCircle(x, cy, PLAYER_RADIUS * 1.45, accent, inv ? 0.22 : 0.1);
+
+    // legs
     this.drawPoly(
       new Float32Array([
-        x - 0.22, cy + 0.25 + legA, x - 0.08, cy + 0.25 + legA, x - 0.08, cy + 0.5 + legA,
-        x - 0.22, cy + 0.25 + legA, x - 0.08, cy + 0.5 + legA, x - 0.22, cy + 0.5 + legA,
+        x - 0.2, cy + 0.22 + legA, x - 0.06, cy + 0.22 + legA, x - 0.06, cy + 0.48 + legA,
+        x - 0.2, cy + 0.22 + legA, x - 0.06, cy + 0.48 + legA, x - 0.2, cy + 0.48 + legA,
       ]),
       robeDark,
       1
     );
     this.drawPoly(
       new Float32Array([
-        x + 0.08, cy + 0.25 + legB, x + 0.22, cy + 0.25 + legB, x + 0.22, cy + 0.5 + legB,
-        x + 0.08, cy + 0.25 + legB, x + 0.22, cy + 0.5 + legB, x + 0.08, cy + 0.5 + legB,
+        x + 0.06, cy + 0.22 + legB, x + 0.2, cy + 0.22 + legB, x + 0.2, cy + 0.48 + legB,
+        x + 0.06, cy + 0.22 + legB, x + 0.2, cy + 0.48 + legB, x + 0.06, cy + 0.48 + legB,
       ]),
       robeDark,
       1
     );
-    // robe body
+    // robe
     this.drawPoly(
       this.fan(x, cy, [
-        [0, -0.15],
-        [-0.42, 0.35],
-        [0.42, 0.35],
+        [0, -0.12],
+        [-0.4, 0.32],
+        [0.4, 0.32],
       ]),
       robe,
       1
     );
-    this.drawPoly(
-      this.fan(x, cy, [
-        [0, -0.1],
-        [-0.28, 0.28],
-        [0.28, 0.28],
-      ]),
-      robeDark,
-      0.5
-    );
     // head
-    this.drawCircle(x, cy - 0.22, 0.2, body, 1, 12);
-    // eyes
-    this.drawCircle(x - 0.07, cy - 0.24, 0.04, '#1A1A28', 1, 6);
-    this.drawCircle(x + 0.07, cy - 0.24, 0.04, '#1A1A28', 1, 6);
-    // hat brim + cone
-    this.drawCircle(x, cy - 0.36, 0.28, hat, 1, 12);
+    this.drawCircle(x, cy - 0.2, 0.18, body, 1, 12);
+    this.drawCircle(x - 0.06, cy - 0.22, 0.035, '#1A1A28', 1, 6);
+    this.drawCircle(x + 0.06, cy - 0.22, 0.035, '#1A1A28', 1, 6);
+    // hat
+    this.drawCircle(x, cy - 0.32, 0.26, hat, 1, 12);
     this.drawPoly(
       this.fan(x, cy, [
-        [0, -0.85],
-        [-0.2, -0.36],
-        [0.2, -0.36],
+        [0, -0.78],
+        [-0.18, -0.32],
+        [0.18, -0.32],
       ]),
       hat,
       1
     );
-    // staff / attack flash
     const fx = Math.cos(facing);
     const fy = Math.sin(facing);
     if (attacking) {
-      this.drawCircle(x + fx * 0.7, cy + fy * 0.7, 0.18, accent, 0.9, 10);
-      this.drawCircle(x + fx * 0.9, cy + fy * 0.9, 0.1, '#FFFFFF', 0.8, 8);
+      this.drawCircle(x + fx * 0.7, cy + fy * 0.7, 0.16, accent, 0.85, 10);
     } else {
-      this.drawCircle(x + fx * 0.55, cy + fy * 0.55, 0.08, accent, 0.85, 8);
+      this.drawCircle(x + fx * 0.5, cy + fy * 0.5, 0.07, accent, 0.75, 8);
     }
   }
 
   private drawEnemy(x: number, y: number, r: number, kind: string, flash: boolean, tint: string) {
     if (flash) {
-      this.drawCircle(x, y, r * 1.15, '#FFFFFF', 0.95);
+      this.drawCircle(x, y, r * 1.12, '#FFFFFF', 0.9);
       return;
     }
-    const phase = Math.floor(this.time * 6 + x * 2) % 4;
-    const bob = (phase % 2 === 0 ? 1 : -1) * r * 0.08;
+    // Slow bob ~3 fps equivalent (smooth sin, not frame-swap)
+    const bob = Math.sin(this.time * 3.5 + x * 1.7) * r * 0.06;
     const cy = y + bob;
 
+    this.drawCircle(x, cy + r * 0.4, r * 0.45, '#000000', 0.22, 8);
+
     if (kind === 'runner') {
-      // elongated body + head bob
-      this.drawPoly(
-        new Float32Array([
-          x - r * 0.7, cy - r * 0.25, x + r * 0.5, cy - r * 0.35, x + r * 0.7, cy + r * 0.25,
-          x - r * 0.7, cy - r * 0.25, x + r * 0.7, cy + r * 0.25, x - r * 0.5, cy + r * 0.3,
-        ]),
-        tint,
-        1
-      );
-      this.drawCircle(x + r * 0.45, cy - r * 0.15, r * 0.35, tint, 1, 10);
-      this.drawCircle(x + r * 0.55, cy - r * 0.2, r * 0.08, '#FFE0E0', 0.9, 6);
-      // legs
-      this.drawCircle(x - r * 0.3, cy + r * 0.4 + bob * 0.5, r * 0.15, tint, 1, 8);
-      this.drawCircle(x + r * 0.1, cy + r * 0.4 - bob * 0.5, r * 0.15, tint, 1, 8);
+      this.drawCircle(x, cy, r * 0.7, tint, 1, 12);
+      this.drawCircle(x + r * 0.35, cy - r * 0.1, r * 0.45, tint, 1, 10);
+      this.drawCircle(x + r * 0.4, cy - r * 0.15, r * 0.08, '#FFE0E0', 0.85, 6);
+      this.drawCircle(x - r * 0.25, cy + r * 0.35 + bob * 0.4, r * 0.14, tint, 1, 8);
+      this.drawCircle(x + r * 0.1, cy + r * 0.35 - bob * 0.4, r * 0.14, tint, 1, 8);
     } else if (kind === 'tank') {
       this.drawPoly(
         new Float32Array([
-          x - r, cy - r * 0.7, x + r, cy - r * 0.7, x + r, cy + r * 0.8,
-          x - r, cy - r * 0.7, x + r, cy + r * 0.8, x - r, cy + r * 0.8,
+          x - r * 0.9, cy - r * 0.65, x + r * 0.9, cy - r * 0.65, x + r * 0.9, cy + r * 0.7,
+          x - r * 0.9, cy - r * 0.65, x + r * 0.9, cy + r * 0.7, x - r * 0.9, cy + r * 0.7,
         ]),
         '#1A1A28',
         1
       );
-      this.drawPoly(
-        new Float32Array([
-          x - r * 0.65, cy - r * 0.4, x + r * 0.65, cy - r * 0.4, x + r * 0.65, cy + r * 0.5,
-          x - r * 0.65, cy - r * 0.4, x + r * 0.65, cy + r * 0.5, x - r * 0.65, cy + r * 0.5,
-        ]),
-        '#2A2A48',
-        1
-      );
-      this.drawCircle(x - r * 0.3, cy - r * 0.1, r * 0.16, '#FF3344', 1, 8);
-      this.drawCircle(x + r * 0.3, cy - r * 0.1, r * 0.16, '#FF3344', 1, 8);
+      this.drawCircle(x - r * 0.28, cy - r * 0.1, r * 0.14, '#FF3344', 1, 8);
+      this.drawCircle(x + r * 0.28, cy - r * 0.1, r * 0.14, '#FF3344', 1, 8);
     } else if (kind === 'spitter') {
       this.drawCircle(x, cy, r, '#1A3A22', 1, 12);
-      this.drawCircle(x, cy + r * 0.4, r * 0.4, '#2A4A30', 1, 10);
-      this.drawCircle(x, cy - r * 0.05, r * 0.28, '#66FF88', 0.85, 10);
-      this.drawCircle(x - r * 0.1, cy - r * 0.05, r * 0.06, '#102010', 1, 6);
-      this.drawCircle(x + r * 0.1, cy - r * 0.05, r * 0.06, '#102010', 1, 6);
+      this.drawCircle(x, cy + r * 0.35, r * 0.35, '#2A4A30', 1, 10);
+      this.drawCircle(x, cy - r * 0.05, r * 0.25, '#66FF88', 0.8, 10);
     } else if (kind === 'elite') {
-      this.drawCircle(x, cy, r * 1.05, '#2A1040', 1, 14);
-      this.drawCircle(x - r * 0.55, cy - r * 0.35, r * 0.4, '#2A1040', 1, 10);
-      this.drawCircle(x + r * 0.55, cy - r * 0.35, r * 0.4, '#2A1040', 1, 10);
-      this.drawCircle(x - r * 0.25, cy - r * 0.05, r * 0.14, '#FF44AA', 1, 8);
-      this.drawCircle(x + r * 0.25, cy - r * 0.05, r * 0.14, '#FF44AA', 1, 8);
-      this.drawRing(x, cy, r * 1.05, r * 1.25, '#C77DFF', 0.3 + 0.1 * Math.sin(this.time * 5));
+      this.drawCircle(x, cy, r, '#2A1040', 1, 14);
+      this.drawCircle(x - r * 0.5, cy - r * 0.3, r * 0.38, '#2A1040', 1, 10);
+      this.drawCircle(x + r * 0.5, cy - r * 0.3, r * 0.38, '#2A1040', 1, 10);
+      this.drawCircle(x - r * 0.22, cy - r * 0.05, r * 0.12, '#FF44AA', 1, 8);
+      this.drawCircle(x + r * 0.22, cy - r * 0.05, r * 0.12, '#FF44AA', 1, 8);
+      this.drawRing(x, cy, r * 1.05, r * 1.22, '#C77DFF', 0.28);
     } else if (kind === 'boss') {
       this.drawCircle(x, cy, r, '#3A1010', 1, 16);
-      this.drawCircle(x - r * 0.55, cy - r * 0.35, r * 0.48, '#2A0A0A', 1, 12);
-      this.drawCircle(x + r * 0.55, cy - r * 0.35, r * 0.48, '#2A0A0A', 1, 12);
-      this.drawCircle(x, cy + r * 0.35, r * 0.45, '#2A0A0A', 1, 12);
-      this.drawCircle(x - r * 0.28, cy - r * 0.1, r * 0.18, '#FF2222', 1, 8);
-      this.drawCircle(x + r * 0.28, cy - r * 0.1, r * 0.18, '#FF2222', 1, 8);
-      this.drawRing(x, cy, r * 1.05, r * 1.22, '#FF4455', 0.35 + 0.15 * Math.sin(this.time * 3));
+      this.drawCircle(x - r * 0.5, cy - r * 0.3, r * 0.42, '#2A0A0A', 1, 12);
+      this.drawCircle(x + r * 0.5, cy - r * 0.3, r * 0.42, '#2A0A0A', 1, 12);
+      this.drawCircle(x - r * 0.25, cy - r * 0.08, r * 0.15, '#FF2222', 1, 8);
+      this.drawCircle(x + r * 0.25, cy - r * 0.08, r * 0.15, '#FF2222', 1, 8);
+      this.drawRing(x, cy, r * 1.05, r * 1.2, '#FF4455', 0.3);
     } else {
-      // swarm — blobby with limb wobble
       this.drawCircle(x, cy, r, tint, 1, 14);
-      this.drawCircle(x - r * 0.4, cy - r * 0.35 + bob, r * 0.4, tint, 1, 10);
-      this.drawCircle(x + r * 0.4, cy - r * 0.3 - bob, r * 0.38, tint, 1, 10);
-      this.drawCircle(x - r * 0.18, cy - r * 0.05, r * 0.1, '#FF5566', 0.9, 6);
-      this.drawCircle(x + r * 0.18, cy - r * 0.05, r * 0.1, '#FF5566', 0.9, 6);
+      this.drawCircle(x - r * 0.35, cy - r * 0.28, r * 0.35, tint, 1, 10);
+      this.drawCircle(x + r * 0.35, cy - r * 0.25, r * 0.32, tint, 1, 10);
+      this.drawCircle(x - r * 0.15, cy - r * 0.05, r * 0.08, '#FF5566', 0.9, 6);
+      this.drawCircle(x + r * 0.15, cy - r * 0.05, r * 0.08, '#FF5566', 0.9, 6);
     }
   }
 

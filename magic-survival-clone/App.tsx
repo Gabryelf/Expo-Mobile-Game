@@ -123,10 +123,16 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
     setScreen('menu');
   };
 
+  const stickUiLast = useRef(0);
+  const hudLast = useRef(0);
+
   const onFrame = useCallback(
     (s: Session) => {
       if (screenRef.current !== 'game' || !s.active) return;
       const g = s.game;
+      const nowH = performance.now();
+      if (nowH - hudLast.current < 80 && g.status === 'playing') return; // ~12fps HUD
+      hudLast.current = nowH;
       setHud({
         hp: g.player.hp,
         maxHp: g.player.maxHp,
@@ -256,7 +262,11 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
           stick.current.x = nx;
           stick.current.y = ny;
           session.current.game.setInput(nx / max, -ny / max);
-          setStickUi({ active: true, ox: stick.current.ox, oy: stick.current.oy, dx: nx, dy: ny });
+          const now = performance.now();
+          if (now - stickUiLast.current > 33) {
+            stickUiLast.current = now;
+            setStickUi({ active: true, ox: stick.current.ox, oy: stick.current.oy, dx: nx, dy: ny });
+          }
         },
         onPanResponderRelease: () => {
           stick.current.active = false;

@@ -12,6 +12,10 @@ const MAGIC_ICONS: Record<MagicId, number> = {
   meteor: require('../../assets/sprites/icons/meteor.png'),
   laser: require('../../assets/sprites/icons/laser.png'),
   orb: require('../../assets/sprites/icons/orb.png'),
+  frostnova: require('../../assets/sprites/icons/frostnova.png'),
+  cyclone: require('../../assets/sprites/icons/cyclone.png'),
+  tsunami: require('../../assets/sprites/icons/tsunami.png'),
+  shield: require('../../assets/sprites/icons/shield.png'),
 };
 
 const ART_ICONS: Record<ArtifactId, number> = {
@@ -23,6 +27,10 @@ const ART_ICONS: Record<ArtifactId, number> = {
   boots: require('../../assets/sprites/icons/art_boots.png'),
   crown: require('../../assets/sprites/icons/art_crown.png'),
   shield: require('../../assets/sprites/icons/art_shield.png'),
+  embercore: require('../../assets/sprites/icons/art_embercore.png'),
+  voidlens: require('../../assets/sprites/icons/art_voidlens.png'),
+  thornmail: require('../../assets/sprites/icons/art_thornmail.png'),
+  manawell: require('../../assets/sprites/icons/art_manawell.png'),
 };
 
 const PAS_ICONS: Record<PassiveId, number> = {
@@ -36,6 +44,14 @@ const PAS_ICONS: Record<PassiveId, number> = {
   greed: require('../../assets/sprites/icons/pas_greed.png'),
   armor: require('../../assets/sprites/icons/pas_armor.png'),
   recovery: require('../../assets/sprites/icons/pas_recovery.png'),
+};
+
+const CLASS_ICONS: Record<string, number> = {
+  wizard: require('../../assets/sprites/classes/wizard.png'),
+  pyro: require('../../assets/sprites/classes/pyro.png'),
+  electro: require('../../assets/sprites/classes/electro.png'),
+  astro: require('../../assets/sprites/classes/astro.png'),
+  summoner: require('../../assets/sprites/classes/summoner.png'),
 };
 
 type Props = { size?: number };
@@ -61,6 +77,13 @@ export function ArtifactIcon({ id, size = 32 }: { id: ArtifactId } & Props) {
     <View style={[styles.box, { width: size, height: size, borderRadius: size * 0.2 }]}>
       <Image source={ART_ICONS[id]} style={{ width: size - 4, height: size - 4 }} resizeMode="contain" />
     </View>
+  );
+}
+
+export function ClassPortrait({ id, size = 96 }: { id: string; size?: number }) {
+  const src = CLASS_ICONS[id] ?? CLASS_ICONS.wizard;
+  return (
+    <Image source={src} style={{ width: size, height: size }} resizeMode="contain" />
   );
 }
 

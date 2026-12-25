@@ -13,6 +13,7 @@ import {
   type ResearchId,
 } from '../game/config';
 import type { Save } from '../save';
+import { ClassPortrait, MagicIcon } from './Icons';
 import { colors, text } from './theme';
 
 type Tab = 'play' | 'subject' | 'research' | 'options';
@@ -194,42 +195,74 @@ function SubjectTab({
   onSelectClass: (id: ClassId) => void;
   compact: boolean;
 }) {
-  const cls = CLASSES.find((c) => c.id === selected) ?? CLASSES[0];
+  const [detail, setDetail] = useState<ClassId | null>(null);
+  const cls = CLASSES.find((c) => c.id === (detail ?? selected)) ?? CLASSES[0];
   const magic = MAGICS[cls.startMagic];
 
+  // Fullscreen gallery of all heroes
+  if (!detail) {
+    return (
+      <View style={{ flex: 1 }}>
+        <Text style={[text(12, colors.cyan), styles.section]}>ВЫБОР ГЕРОЯ</Text>
+        <Text style={[text(11, colors.muted), { marginBottom: 8 }]}>
+          Нажми на героя, чтобы открыть описание и способности
+        </Text>
+        <View style={styles.heroGrid}>
+          {CLASSES.map((c) => {
+            const active = c.id === selected;
+            return (
+              <Pressable
+                key={c.id}
+                onPress={() => setDetail(c.id)}
+                onLongPress={() => onSelectClass(c.id)}
+                style={[
+                  styles.heroCard,
+                  active && { borderColor: c.color, backgroundColor: 'rgba(255,255,255,0.06)' },
+                ]}
+              >
+                <ClassPortrait id={c.id} size={compact ? 72 : 96} />
+                <Text style={text(13, active ? colors.chalk : colors.muted)} numberOfLines={1}>
+                  {c.name}
+                </Text>
+                <Text style={text(10, colors.muted)} numberOfLines={1}>
+                  {c.bonus}
+                </Text>
+                {active && (
+                  <Text style={text(10, colors.cyan)}>выбран</Text>
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+        <Pressable
+          style={[styles.primaryBtn, { marginTop: 12 }]}
+          onPress={() => onSelectClass(selected)}
+        >
+          <Text style={text(14, colors.bg)}>Играть за {CLASSES.find((c) => c.id === selected)?.name}</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  // Detail page for one hero
   return (
     <View style={{ flex: 1 }}>
-      <Text style={[text(12, colors.cyan), styles.section]}>ВЫБОР SUBJECT</Text>
-      <View style={styles.classGrid}>
-        {CLASSES.map((c) => {
-          const active = c.id === selected;
-          const col = MAGICS[c.startMagic].color;
-          return (
-            <Pressable
-              key={c.id}
-              onPress={() => onSelectClass(c.id)}
-              style={[styles.classCell, active && { borderColor: colors.cyan, backgroundColor: 'rgba(94,234,212,0.12)' }]}
-            >
-              <View style={[styles.classSwatch, { backgroundColor: col }]} />
-              <Text style={text(13, active ? colors.chalk : colors.muted)} numberOfLines={1}>
-                {c.name}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <View style={styles.detailCard}>
-        <Text style={text(18, colors.chalk)}>{cls.name}</Text>
-        <Text style={text(12, colors.muted)}>{cls.bonus}</Text>
-        <View style={styles.statRow}>
+      <Pressable onPress={() => setDetail(null)} style={{ marginBottom: 8 }}>
+        <Text style={text(13, colors.cyan)}>← Все герои</Text>
+      </Pressable>
+      <View style={styles.detailHero}>
+        <ClassPortrait id={cls.id} size={compact ? 120 : 160} />
+        <Text style={text(22, colors.chalk)}>{cls.name}</Text>
+        <Text style={text(13, cls.color)}>{cls.bonus}</Text>
+        <Text style={[text(13, colors.muted), { marginTop: 10, lineHeight: 20 }]}>{cls.lore}</Text>
+        <View style={[styles.statRow, { marginTop: 14 }]}>
           <Stat label="ATK" value={`×${cls.atkMul}`} />
           <Stat label="SPD" value={`×${cls.spdMul}`} />
           <Stat label="HP" value={`×${cls.hpMul}`} />
         </View>
-        <Text style={[text(12, colors.cyan), { marginTop: 12 }]}>СТАРТОВАЯ МАГИЯ</Text>
+        <Text style={[text(12, colors.cyan), { marginTop: 16 }]}>СТАРТОВАЯ МАГИЯ</Text>
         <View style={styles.magicPreview}>
-          <View style={[styles.magicOrb, { backgroundColor: magic.color }]} />
+          <MagicIcon id={magic.id} size={40} />
           <View style={{ flex: 1 }}>
             <Text style={text(15, colors.chalk)}>{magic.name}</Text>
             <Text style={text(12, colors.muted)}>{magic.desc}</Text>
@@ -238,9 +271,15 @@ function SubjectTab({
             </Text>
           </View>
         </View>
-        <Text style={[text(11, colors.muted), { marginTop: 10 }]}>
-          В забеге: level-up даёт магии и пассивки. Сундуки — артефакты. Лишнюю магию можно убрать в паузе.
-        </Text>
+        <Pressable
+          style={[styles.primaryBtn, { marginTop: 16, backgroundColor: cls.color }]}
+          onPress={() => {
+            onSelectClass(cls.id);
+            setDetail(null);
+          }}
+        >
+          <Text style={text(14, colors.bg)}>Выбрать {cls.name}</Text>
+        </Pressable>
       </View>
     </View>
   );

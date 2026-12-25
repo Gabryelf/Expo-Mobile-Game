@@ -385,6 +385,19 @@ export class Game {
         case 'shield':
           armor *= 0.85;
           break;
+        case 'embercore':
+          atk *= 1.08; // global slight; fire synergy approximated
+          break;
+        case 'voidlens':
+          size *= 1.15;
+          break;
+        case 'thornmail':
+          armor *= 0.95;
+          break;
+        case 'manawell':
+          cd *= 0.9;
+          regen += 0.8;
+          break;
       }
     }
 
@@ -1185,6 +1198,9 @@ export class Game {
         p.iframe = PLAYER_IFRAME + this.iframeBonus;
         this.emit('hurt');
         this.burst(p.x, p.y, '#FF4444', 6);
+        if (this.artifacts.includes('thornmail')) {
+          this.damageEnemy(e, 8);
+        }
         // small knockback
         const [dx, dy] = norm(p.x - e.x, p.y - e.y);
         p.x += dx * 0.8;
