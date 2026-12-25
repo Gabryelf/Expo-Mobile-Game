@@ -60,7 +60,7 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
   const [selectedClass, setSelectedClass] = useState<ClassId>(save.lastClass);
   const [selectedLocation, setSelectedLocation] = useState<LocationId>('forest');
   const [choices, setChoices] = useState<Choice[] | null>(null);
-  const [choiceMode, setChoiceMode] = useState<'levelup' | 'chest' | null>(null);
+  const [choiceMode, setChoiceMode] = useState<'levelup' | 'chest' | 'merchant' | null>(null);
 
   const session = useRef<Session>(null!);
   session.current ??= {
@@ -105,6 +105,9 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
       level: g.player.level,
       time: 0,
       kills: 0,
+      currency: 0,
+      bossWave: 0,
+      inArena: false,
       magics: g.magics.map((m) => ({ ...m })),
       artifacts: [...g.artifacts],
       magicSlots: g.magicSlots,
@@ -131,7 +134,7 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
       if (screenRef.current !== 'game' || !s.active) return;
       const g = s.game;
       const nowH = performance.now();
-      if (nowH - hudLast.current < 80 && g.status === 'playing') return; // ~12fps HUD
+      if (nowH - hudLast.current < 80 && g.status === 'playing' && !g.arena) return; // ~12fps HUD
       hudLast.current = nowH;
       setHud({
         hp: g.player.hp,
@@ -141,15 +144,20 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
         level: g.player.level,
         time: g.time,
         kills: g.kills,
+        currency: Number.isFinite(g.currency) ? g.currency : 0,
+        bossWave: g.bossWave,
+        inArena: !!g.arena,
         magics: g.magics.map((m) => ({ ...m })),
         artifacts: [...g.artifacts],
         magicSlots: g.magicSlots,
       });
 
-      if ((g.status === 'levelup' || g.status === 'chest') && !levelupShown.current) {
+      if ((g.status === 'levelup' || g.status === 'chest' || g.status === 'merchant') && !levelupShown.current) {
         levelupShown.current = true;
         setChoices([...g.choices]);
-        setChoiceMode(g.status === 'chest' ? 'chest' : 'levelup');
+        setChoiceMode(
+          g.status === 'merchant' ? 'merchant' : g.status === 'chest' ? 'chest' : 'levelup'
+        );
         setPause(true);
       }
       if (g.status === 'playing') {
@@ -346,6 +354,25 @@ function Play({ save, setSave }: { save: Save; setSave: (s: Save) => void }) {
             onChoose={onChoose}
             onSkip={onSkip}
             onRemoveMagic={onRemoveMagic}
+            onBuy={(i) => {
+              const g = session.current.game;
+              g.buy(i);
+              setChoices([...g.choices]);
+              setHud((h) => ({ ...h, currency: Number.isFinite(g.currency) ? g.currency : 0, artifacts: [...g.artifacts], magicSlots: g.magicSlots }));
+            }}
+            onCloseShop={() => {
+              session.current.game.closeShop();
+              setChoices(null);
+              setChoiceMode(null);
+              setPause(false);
+              levelupShown.current = false;
+            }}
+            onFuse={(a, b) => {
+              const g = session.current.game;
+              if (g.fuse(a, b)) {
+                setHud((h) => ({ ...h, magics: g.magics.map((m) => ({ ...m })) }));
+              }
+            }}
           />
         </>
       ) : null}

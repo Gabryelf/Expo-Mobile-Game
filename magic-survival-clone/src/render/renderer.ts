@@ -237,47 +237,48 @@ export class Renderer {
     const bob = moving ? Math.sin(this.time * 6) * 0.03 : 0;
     const cy = y + bob;
 
-    this.drawCircle(x, cy + 0.4, 0.32, '#000000', 0.25, 10);
+    // +Y is up on screen: head above, feet below
+    this.drawCircle(x, cy - 0.4, 0.32, '#000000', 0.25, 10);
     this.drawCircle(x, cy, PLAYER_RADIUS * 1.45, accent, inv ? 0.22 : 0.1);
 
-    // legs
+    // legs (below body)
     this.drawPoly(
       new Float32Array([
-        x - 0.2, cy + 0.22 + legA, x - 0.06, cy + 0.22 + legA, x - 0.06, cy + 0.48 + legA,
-        x - 0.2, cy + 0.22 + legA, x - 0.06, cy + 0.48 + legA, x - 0.2, cy + 0.48 + legA,
+        x - 0.2, cy - 0.22 - legA, x - 0.06, cy - 0.22 - legA, x - 0.06, cy - 0.48 - legA,
+        x - 0.2, cy - 0.22 - legA, x - 0.06, cy - 0.48 - legA, x - 0.2, cy - 0.48 - legA,
       ]),
       robeDark,
       1
     );
     this.drawPoly(
       new Float32Array([
-        x + 0.06, cy + 0.22 + legB, x + 0.2, cy + 0.22 + legB, x + 0.2, cy + 0.48 + legB,
-        x + 0.06, cy + 0.22 + legB, x + 0.2, cy + 0.48 + legB, x + 0.06, cy + 0.48 + legB,
+        x + 0.06, cy - 0.22 - legB, x + 0.2, cy - 0.22 - legB, x + 0.2, cy - 0.48 - legB,
+        x + 0.06, cy - 0.22 - legB, x + 0.2, cy - 0.48 - legB, x + 0.06, cy - 0.48 - legB,
       ]),
       robeDark,
       1
     );
-    // robe
+    // robe (points down)
     this.drawPoly(
       this.fan(x, cy, [
-        [0, -0.12],
-        [-0.4, 0.32],
-        [0.4, 0.32],
+        [0, 0.12],
+        [-0.4, -0.32],
+        [0.4, -0.32],
       ]),
       robe,
       1
     );
-    // head
-    this.drawCircle(x, cy - 0.2, 0.18, body, 1, 12);
-    this.drawCircle(x - 0.06, cy - 0.22, 0.035, '#1A1A28', 1, 6);
-    this.drawCircle(x + 0.06, cy - 0.22, 0.035, '#1A1A28', 1, 6);
+    // head (above)
+    this.drawCircle(x, cy + 0.2, 0.18, body, 1, 12);
+    this.drawCircle(x - 0.06, cy + 0.22, 0.035, '#1A1A28', 1, 6);
+    this.drawCircle(x + 0.06, cy + 0.22, 0.035, '#1A1A28', 1, 6);
     // hat
-    this.drawCircle(x, cy - 0.32, 0.26, hat, 1, 12);
+    this.drawCircle(x, cy + 0.32, 0.26, hat, 1, 12);
     this.drawPoly(
       this.fan(x, cy, [
-        [0, -0.78],
-        [-0.18, -0.32],
-        [0.18, -0.32],
+        [0, 0.78],
+        [-0.18, 0.32],
+        [0.18, 0.32],
       ]),
       hat,
       1
@@ -337,6 +338,26 @@ export class Renderer {
       this.drawCircle(x - r * 0.25, cy - r * 0.08, r * 0.15, '#FF2222', 1, 8);
       this.drawCircle(x + r * 0.25, cy - r * 0.08, r * 0.15, '#FF2222', 1, 8);
       this.drawRing(x, cy, r * 1.05, r * 1.2, '#FF4455', 0.3);
+    } else if (kind === 'wraith') {
+      this.drawCircle(x, cy, r, '#4A4A6A', 0.75, 12);
+      this.drawCircle(x, cy - r * 0.2, r * 0.35, '#9E9E9E', 0.5, 8);
+    } else if (kind === 'golem') {
+      this.drawPoly(
+        new Float32Array([
+          x - r * 0.8, cy - r * 0.6, x + r * 0.8, cy - r * 0.6, x + r * 0.7, cy + r * 0.7,
+          x - r * 0.8, cy - r * 0.6, x + r * 0.7, cy + r * 0.7, x - r * 0.7, cy + r * 0.7,
+        ]),
+        '#5A4A3A',
+        1
+      );
+    } else if (kind === 'bat') {
+      this.drawCircle(x, cy, r * 0.6, '#3A2A4A', 1, 10);
+      this.drawCircle(x - r * 0.7, cy, r * 0.4, '#3A2A4A', 0.8, 8);
+      this.drawCircle(x + r * 0.7, cy, r * 0.4, '#3A2A4A', 0.8, 8);
+    } else if (kind === 'mage') {
+      this.drawCircle(x, cy, r, '#2A4A5A', 1, 12);
+      this.drawCircle(x, cy - r * 0.35, r * 0.35, '#E0F7FA', 1, 10);
+      this.drawCircle(x + r * 0.5, cy, r * 0.2, '#4FC3F7', 0.9, 8);
     } else {
       this.drawCircle(x, cy, r, tint, 1, 14);
       this.drawCircle(x - r * 0.35, cy - r * 0.28, r * 0.35, tint, 1, 10);
@@ -385,6 +406,10 @@ export class Renderer {
 
     // === TILEMAP FLOOR (repeating tiles, camera-aligned) ===
     this.drawTileFloor(px, py, loc);
+    if (game.arena) {
+      this.drawRing(game.arena.x, game.arena.y, game.arena.r - 0.15, game.arena.r + 0.1, '#FF5252', 0.55);
+      this.drawRing(game.arena.x, game.arena.y, game.arena.r * 0.98, game.arena.r, '#FF8A80', 0.25);
+    }
     // sparse "trees/ruins" markers by location
     for (let i = 0; i < 18; i++) {
       const seed = Math.sin(i * 12.9898 + (game.locationId?.length ?? 1)) * 43758.5453;

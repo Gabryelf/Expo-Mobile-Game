@@ -10,7 +10,7 @@ export const PLAYER_BASE_HP = 200;
 export const PLAYER_BASE_SPEED = 5.2;
 export const PLAYER_BASE_PICKUP = 2.8;
 export const PLAYER_IFRAME = 0.55;
-export const MAX_LEVEL = 80;
+export const MAX_LEVEL = 100;
 
 export function xpForLevel(level: number): number {
   return Math.floor(12 + level * 8 + level * level * 0.55);
@@ -31,7 +31,19 @@ export type MagicId =
   | 'frostnova'
   | 'cyclone'
   | 'tsunami'
-  | 'shield';
+  | 'shield'
+  // fusions
+  | 'firestorm'
+  | 'stormbolt'
+  | 'icespirit'
+  | 'voidbeam'
+  | 'orbitnova'
+  // class ubers (lv100)
+  | 'uber_wizard'
+  | 'uber_pyro'
+  | 'uber_electro'
+  | 'uber_astro'
+  | 'uber_summoner';
 
 export type MagicDef = {
   id: MagicId;
@@ -245,6 +257,146 @@ export const MAGICS: Record<MagicId, MagicDef> = {
     color: '#FFE082',
     kind: 'aura',
   },
+  firestorm: {
+    id: 'firestorm',
+    name: 'Fire Storm',
+    desc: 'Слияние Fireball + Cyclone: огненные шары преследуют и кружат как вихри, взрываясь по площади.',
+    cd: 2.0,
+    dmg: 42,
+    count: 2,
+    size: 1.4,
+    speed: 6,
+    life: 5,
+    maxLv: 1,
+    color: '#FF5722',
+    kind: 'homing',
+  },
+  stormbolt: {
+    id: 'stormbolt',
+    name: 'Storm Bolt',
+    desc: 'Слияние Bolt + Electric: молнии-самонаводки с цепным разрядом по зоне.',
+    cd: 1.0,
+    dmg: 28,
+    count: 4,
+    size: 0.5,
+    speed: 14,
+    life: 2.2,
+    maxLv: 1,
+    color: '#B3E5FC',
+    kind: 'homing',
+  },
+  icespirit: {
+    id: 'icespirit',
+    name: 'Ice Spirit',
+    desc: 'Слияние Spirit + Blizzard: фамильяры оставляют морозный след и замедляют.',
+    cd: 2.2,
+    dmg: 30,
+    count: 3,
+    size: 0.7,
+    speed: 5,
+    life: 8,
+    maxLv: 1,
+    color: '#81D4FA',
+    kind: 'summon',
+  },
+  voidbeam: {
+    id: 'voidbeam',
+    name: 'Void Beam',
+    desc: 'Слияние Laser + Arcane: пробивающий луч с тёмными вспышками.',
+    cd: 2.4,
+    dmg: 55,
+    count: 1,
+    size: 0.55,
+    speed: 0,
+    life: 0.9,
+    maxLv: 1,
+    color: '#7E57C2',
+    kind: 'beam',
+  },
+  orbitnova: {
+    id: 'orbitnova',
+    name: 'Orbit Nova',
+    desc: 'Слияние Satellite + Frost Nova: орбиты периодически вспыхивают холодом.',
+    cd: 3.0,
+    dmg: 35,
+    count: 4,
+    size: 1.0,
+    speed: 3,
+    life: 99,
+    maxLv: 1,
+    color: '#CE93D8',
+    kind: 'orbit',
+  },
+  uber_wizard: {
+    id: 'uber_wizard',
+    name: 'Arcane Ascension',
+    desc: 'Убер Wizard: усиленный Bolt — шквал самонаводящихся стрел эфира.',
+    cd: 0.55,
+    dmg: 40,
+    count: 6,
+    size: 0.4,
+    speed: 16,
+    life: 2.5,
+    maxLv: 1,
+    color: '#E1F5FE',
+    kind: 'homing',
+  },
+  uber_pyro: {
+    id: 'uber_pyro',
+    name: 'Inferno Core',
+    desc: 'Убер Pyromancer: гигантские огненные шары с вторичными взрывами.',
+    cd: 1.6,
+    dmg: 80,
+    count: 2,
+    size: 2.0,
+    speed: 7,
+    life: 3.5,
+    maxLv: 1,
+    color: '#FF3D00',
+    kind: 'projectile',
+  },
+  uber_electro: {
+    id: 'uber_electro',
+    name: 'Thunder Domain',
+    desc: 'Убер Electromancer: огромная электрическая зона с импульсами.',
+    cd: 2.0,
+    dmg: 45,
+    count: 1,
+    size: 4.5,
+    speed: 0,
+    life: 3.0,
+    maxLv: 1,
+    color: '#18FFFF',
+    kind: 'aura',
+  },
+  uber_astro: {
+    id: 'uber_astro',
+    name: 'Celestial Ring',
+    desc: 'Убер Astronomer: 8 спутников на двух орбитах.',
+    cd: 4.0,
+    dmg: 38,
+    count: 8,
+    size: 0.7,
+    speed: 4,
+    life: 99,
+    maxLv: 1,
+    color: '#F3E5F5',
+    kind: 'orbit',
+  },
+  uber_summoner: {
+    id: 'uber_summoner',
+    name: 'Legion',
+    desc: 'Убер Summoner: армия духов, которые сами ищут цели.',
+    cd: 1.8,
+    dmg: 32,
+    count: 6,
+    size: 0.6,
+    speed: 6,
+    life: 10,
+    maxLv: 1,
+    color: '#E040FB',
+    kind: 'summon',
+  },
 };
 
 export function magicScale(lv: number) {
@@ -256,6 +408,26 @@ export function magicScale(lv: number) {
     size: 1 + t * 0.08,
   };
 }
+
+
+// ─── Fusions (both must be max level) ────────────────────────────────────────
+export type FusionRecipe = { a: MagicId; b: MagicId; result: MagicId; name: string; desc: string };
+
+export const FUSIONS: FusionRecipe[] = [
+  { a: 'fireball', b: 'cyclone', result: 'firestorm', name: 'Fire Storm', desc: 'Огненные шары с повадками вихря.' },
+  { a: 'bolt', b: 'electric', result: 'stormbolt', name: 'Storm Bolt', desc: 'Молнии-самонаводки с зоной.' },
+  { a: 'spirit', b: 'blizzard', result: 'icespirit', name: 'Ice Spirit', desc: 'Морозные фамильяры.' },
+  { a: 'laser', b: 'arcane', result: 'voidbeam', name: 'Void Beam', desc: 'Тёмный пробивающий луч.' },
+  { a: 'satellite', b: 'frostnova', result: 'orbitnova', name: 'Orbit Nova', desc: 'Орбиты с вспышками холода.' },
+];
+
+export const CLASS_UBER: Record<string, { need: MagicId; uber: MagicId }> = {
+  wizard: { need: 'bolt', uber: 'uber_wizard' },
+  pyro: { need: 'fireball', uber: 'uber_pyro' },
+  electro: { need: 'electric', uber: 'uber_electro' },
+  astro: { need: 'satellite', uber: 'uber_astro' },
+  summoner: { need: 'spirit', uber: 'uber_summoner' },
+};
 
 // ─── Passive Magics ──────────────────────────────────────────────────────────
 export type PassiveId =
@@ -365,7 +537,7 @@ export const CLASSES: ClassDef[] = [
 ];
 
 // ─── Enemies ─────────────────────────────────────────────────────────────────
-export type EnemyKind = 'swarm' | 'runner' | 'tank' | 'spitter' | 'elite' | 'boss';
+export type EnemyKind = 'swarm' | 'runner' | 'tank' | 'spitter' | 'wraith' | 'golem' | 'bat' | 'mage' | 'elite' | 'boss';
 
 export type EnemyDef = {
   kind: EnemyKind;
@@ -379,29 +551,34 @@ export type EnemyDef = {
 };
 
 export const ENEMIES: Record<EnemyKind, EnemyDef> = {
-  swarm: { kind: 'swarm', hp: 22, speed: 2.6, radius: 0.38, damage: 12, xp: 1, color: '#2A2A2A', score: 1 },
-  runner: { kind: 'runner', hp: 14, speed: 4.4, radius: 0.32, damage: 10, xp: 1, color: '#3D2A2A', score: 1 },
-  tank: { kind: 'tank', hp: 90, speed: 1.7, radius: 0.55, damage: 22, xp: 3, color: '#1A1A28', score: 3 },
-  spitter: { kind: 'spitter', hp: 35, speed: 2.1, radius: 0.4, damage: 8, xp: 2, color: '#2A3D2A', score: 2 },
-  elite: { kind: 'elite', hp: 180, speed: 2.9, radius: 0.65, damage: 28, xp: 12, color: '#4A1A5A', score: 15 },
-  boss: { kind: 'boss', hp: 1200, speed: 1.9, radius: 1.4, damage: 40, xp: 80, color: '#5A1010', score: 100 },
+  swarm: { kind: 'swarm', hp: 28, speed: 2.4, radius: 0.38, damage: 18, xp: 2, color: '#2A2A2A', score: 2 },
+  runner: { kind: 'runner', hp: 18, speed: 4.2, radius: 0.32, damage: 16, xp: 2, color: '#3D2A2A', score: 2 },
+  tank: { kind: 'tank', hp: 110, speed: 1.5, radius: 0.58, damage: 32, xp: 4, color: '#1A1A28', score: 4 },
+  spitter: { kind: 'spitter', hp: 40, speed: 1.9, radius: 0.4, damage: 14, xp: 3, color: '#2A3D2A', score: 3 },
+  wraith: { kind: 'wraith', hp: 45, speed: 3.2, radius: 0.4, damage: 22, xp: 4, color: '#4A4A6A', score: 4 },
+  golem: { kind: 'golem', hp: 160, speed: 1.2, radius: 0.7, damage: 36, xp: 6, color: '#5A4A3A', score: 6 },
+  bat: { kind: 'bat', hp: 12, speed: 5.0, radius: 0.28, damage: 12, xp: 1, color: '#3A2A4A', score: 1 },
+  mage: { kind: 'mage', hp: 50, speed: 2.0, radius: 0.42, damage: 20, xp: 5, color: '#2A4A5A', score: 5 },
+  elite: { kind: 'elite', hp: 220, speed: 2.6, radius: 0.65, damage: 38, xp: 14, color: '#4A1A5A', score: 18 },
+  boss: { kind: 'boss', hp: 2800, speed: 1.7, radius: 1.5, damage: 55, xp: 100, color: '#5A1010', score: 120 },
 };
 
 export function enemyScale(timeMin: number) {
   const t = Math.max(0, timeMin);
   return {
-    hp: 1 + t * 0.22 + t * t * 0.012,
-    speed: 1 + Math.min(0.7, t * 0.04),
-    damage: 1 + t * 0.08,
+    hp: 1 + t * 0.28 + t * t * 0.018,
+    speed: 1 + Math.min(1.1, t * 0.055),
+    damage: 1 + t * 0.14 + t * t * 0.008,
   };
 }
 
 // ─── Wave / spawn ────────────────────────────────────────────────────────────
-export const SPAWN_BASE_RATE = 2.8;
-export const SPAWN_RATE_GROWTH = 0.18;
-export const MAX_ENEMIES = 280;
+export const SPAWN_BASE_RATE = 1.15;
+export const SPAWN_RATE_GROWTH = 0.09;
+export const MAX_ENEMIES = 55;
 export const ELITE_INTERVAL = 55;
-export const BOSS_INTERVAL = 150;
+export const BOSS_WAVE_INTERVAL = 240; // 4 minutes
+export const BOSS_INTERVAL = 9999; // legacy field spawn disabled
 
 // ─── Orbs ────────────────────────────────────────────────────────────────────
 export type OrbSize = 'small' | 'medium' | 'large';
@@ -444,6 +621,10 @@ export const emptyResearch = (): ResearchState => ({
 
 
 // ─── Artifacts (from chests) ─────────────────────────────────────────────────
+
+// ─── Artifacts ───────────────────────────────────────────────────────────────
+export type ArtifactRarity = 'common' | 'rare' | 'epic' | 'legendary';
+
 export type ArtifactId =
   | 'forcefield'
   | 'magnetring'
@@ -456,29 +637,146 @@ export type ArtifactId =
   | 'embercore'
   | 'voidlens'
   | 'thornmail'
-  | 'manawell';
+  | 'manawell'
+  | 'luckycoin'
+  | 'sharpfang'
+  | 'ironheart'
+  | 'windscarf'
+  | 'soulgem'
+  | 'phoenixfeather'
+  | 'doomclock'
+  | 'aegis'
+  | 'infinitytome'
+  | 'bloodmoon';
 
 export type ArtifactDef = {
   id: ArtifactId;
   name: string;
   desc: string;
   color: string;
+  rarity: ArtifactRarity;
+  price: number; // shop price in run currency
+};
+
+export const RARITY_COLOR: Record<ArtifactRarity, string> = {
+  common: '#B0BEC5',
+  rare: '#42A5F5',
+  epic: '#AB47BC',
+  legendary: '#FFA726',
+};
+
+export const RARITY_LABEL: Record<ArtifactRarity, string> = {
+  common: 'Обычный',
+  rare: 'Редкий',
+  epic: 'Эпический',
+  legendary: 'Легендарный',
 };
 
 export const ARTIFACTS: Record<ArtifactId, ArtifactDef> = {
-  forcefield: { id: 'forcefield', name: 'Force Field', desc: 'После получения урона даёт +0.3 с неуязвимости. Помогает выходить из окружения.', color: '#7EC8FF' },
-  magnetring: { id: 'magnetring', name: 'Magnet Ring', desc: '+40% к радиусу сбора орбов и сердец. Орбы сами летят к вам с большей дистанции.', color: '#C77DFF' },
-  bloodstone: { id: 'bloodstone', name: 'Bloodstone', desc: '+40 макс. HP и +1 HP/с регена. Базовый танк-артефакт.', color: '#FF5566' },
-  chronometer: { id: 'chronometer', name: 'Chronometer', desc: '−12% кулдаун всех магий. Ускоряет весь билд.', color: '#F5D76E' },
-  spellbag: { id: 'spellbag', name: 'Spell Bag', desc: '+1 слот активной магии (можно держать больше заклинаний одновременно).', color: '#55FFAA' },
-  boots: { id: 'boots', name: 'Wind Boots', desc: '+15% скорости передвижения. Критично против быстрых runner-ов.', color: '#A8D8FF' },
-  crown: { id: 'crown', name: 'Arcane Crown', desc: '+18% урона всей магии. Прямой буст DPS.', color: '#FF9CE8' },
-  shield: { id: 'shield', name: 'Ward Shield', desc: '−15% входящего урона. Снижает урон от касаний элит и боссов.', color: '#88AADD' },
-  embercore: { id: 'embercore', name: 'Ember Core', desc: '+12% урон огненных магий (Fireball, Meteor). Раскалённое ядро.', color: '#FF7043' },
-  voidlens: { id: 'voidlens', name: 'Void Lens', desc: '+15% размер всех зон и аур. Искажает пространство.', color: '#7E57C2' },
-  thornmail: { id: 'thornmail', name: 'Thorn Mail', desc: 'При касании враги получают 8 урона. Шипы на плаще.', color: '#66BB6A' },
-  manawell: { id: 'manawell', name: 'Mana Well', desc: '−10% кулдаун + небольшой реген HP. Источник эфира.', color: '#29B6F6' },
+  forcefield: { id: 'forcefield', name: 'Force Field', desc: '+0.3s iframe после удара.', color: '#64B5F6', rarity: 'common', price: 25 },
+  magnetring: { id: 'magnetring', name: 'Magnet Ring', desc: '+40% радиус подбора XP.', color: '#BA68C8', rarity: 'common', price: 30 },
+  bloodstone: { id: 'bloodstone', name: 'Bloodstone', desc: '+40 HP и +1 реген.', color: '#EF5350', rarity: 'rare', price: 45 },
+  chronometer: { id: 'chronometer', name: 'Chronometer', desc: '−12% кулдаун магий.', color: '#FFD54F', rarity: 'rare', price: 50 },
+  spellbag: { id: 'spellbag', name: 'Spell Bag', desc: '+1 слот магии.', color: '#81C784', rarity: 'epic', price: 80 },
+  boots: { id: 'boots', name: 'Wind Boots', desc: '+15% скорость.', color: '#4FC3F7', rarity: 'common', price: 28 },
+  crown: { id: 'crown', name: 'Arcane Crown', desc: '+18% урон магий.', color: '#F48FB1', rarity: 'epic', price: 75 },
+  shield: { id: 'shield', name: 'Ward Shield', desc: '−15% входящий урон.', color: '#90CAF9', rarity: 'rare', price: 48 },
+  embercore: { id: 'embercore', name: 'Ember Core', desc: '+8% урон (огонь).', color: '#FF7043', rarity: 'rare', price: 40 },
+  voidlens: { id: 'voidlens', name: 'Void Lens', desc: '+15% размер зон.', color: '#7E57C2', rarity: 'epic', price: 70 },
+  thornmail: { id: 'thornmail', name: 'Thorn Mail', desc: '8 урона врагам при касании.', color: '#66BB6A', rarity: 'rare', price: 42 },
+  manawell: { id: 'manawell', name: 'Mana Well', desc: '−10% CD + реген.', color: '#29B6F6', rarity: 'epic', price: 72 },
+  luckycoin: { id: 'luckycoin', name: 'Lucky Coin', desc: '+20% валюты с убийств.', color: '#FFEE58', rarity: 'common', price: 22 },
+  sharpfang: { id: 'sharpfang', name: 'Sharp Fang', desc: '+10% урон.', color: '#E57373', rarity: 'common', price: 26 },
+  ironheart: { id: 'ironheart', name: 'Iron Heart', desc: '+60 max HP.', color: '#A1887F', rarity: 'rare', price: 44 },
+  windscarf: { id: 'windscarf', name: 'Wind Scarf', desc: '+12% скорость + лёгкий iframe.', color: '#80DEEA', rarity: 'rare', price: 46 },
+  soulgem: { id: 'soulgem', name: 'Soul Gem', desc: '+25% XP с убийств.', color: '#CE93D8', rarity: 'epic', price: 78 },
+  phoenixfeather: { id: 'phoenixfeather', name: 'Phoenix Feather', desc: 'Один раз: не умереть, +50 HP.', color: '#FF8A65', rarity: 'legendary', price: 120 },
+  doomclock: { id: 'doomclock', name: 'Doom Clock', desc: '−20% CD всех магий.', color: '#FFB74D', rarity: 'legendary', price: 130 },
+  aegis: { id: 'aegis', name: 'Aegis', desc: '−25% входящий урон.', color: '#FFE082', rarity: 'legendary', price: 125 },
+  infinitytome: { id: 'infinitytome', name: 'Infinity Tome', desc: '+1 слот и +15% урон.', color: '#B39DDB', rarity: 'legendary', price: 140 },
+  bloodmoon: { id: 'bloodmoon', name: 'Blood Moon', desc: '+30% урон, −10% max HP.', color: '#EF9A9A', rarity: 'legendary', price: 135 },
 };
+
+/** Chest drop: common/rare only, 5% epic. No legendary. */
+export function rollChestArtifact(owned: Set<ArtifactId>): ArtifactId | null {
+  const pool = (Object.keys(ARTIFACTS) as ArtifactId[]).filter((id) => {
+    if (owned.has(id)) return false;
+    const r = ARTIFACTS[id].rarity;
+    return r === 'common' || r === 'rare' || r === 'epic';
+  });
+  if (!pool.length) return null;
+  const roll = Math.random();
+  let rarity: ArtifactRarity = roll < 0.05 ? 'epic' : roll < 0.4 ? 'rare' : 'common';
+  let filtered = pool.filter((id) => ARTIFACTS[id].rarity === rarity);
+  if (!filtered.length) filtered = pool.filter((id) => ARTIFACTS[id].rarity !== 'epic');
+  if (!filtered.length) filtered = pool;
+  return filtered[Math.floor(Math.random() * filtered.length)];
+}
+
+export function rollLegendary(owned: Set<ArtifactId>): ArtifactId[] {
+  const pool = (Object.keys(ARTIFACTS) as ArtifactId[]).filter(
+    (id) => ARTIFACTS[id].rarity === 'legendary' && !owned.has(id)
+  );
+  const picks: ArtifactId[] = [];
+  const copy = [...pool];
+  while (picks.length < 3 && copy.length) {
+    const i = Math.floor(Math.random() * copy.length);
+    picks.push(copy.splice(i, 1)[0]);
+  }
+  return picks;
+}
+
+export function rollShopStock(owned: Set<ArtifactId>): ArtifactId[] {
+  const all = (Object.keys(ARTIFACTS) as ArtifactId[]).filter((id) => !owned.has(id));
+  const byR: Record<ArtifactRarity, ArtifactId[]> = { common: [], rare: [], epic: [], legendary: [] };
+  for (const id of all) byR[ARTIFACTS[id].rarity].push(id);
+  const stock: ArtifactId[] = [];
+  const take = (arr: ArtifactId[], n: number) => {
+    const c = [...arr];
+    for (let i = 0; i < n && c.length; i++) {
+      const j = Math.floor(Math.random() * c.length);
+      stock.push(c.splice(j, 1)[0]);
+    }
+  };
+  take(byR.common, 3);
+  take(byR.rare, 2);
+  take(byR.epic, 2);
+  take(byR.legendary, 1);
+  // pad to 8
+  const rest = all.filter((id) => !stock.includes(id));
+  while (stock.length < 8 && rest.length) {
+    const j = Math.floor(Math.random() * rest.length);
+    stock.push(rest.splice(j, 1)[0]);
+  }
+  return stock;
+}
+
+
+
+// ─── Boss waves ──────────────────────────────────────────────────────────────
+export type BossId = 'titan' | 'lich' | 'hydra' | 'colossus';
+
+export type BossDef = {
+  id: BossId;
+  name: string;
+  hp: number;
+  speed: number;
+  radius: number;
+  damage: number;
+  color: string;
+  arenaR: number;
+  /** attack interval for basic shot */
+  atkCd: number;
+  /** ultimate interval */
+  ultCd: number;
+};
+
+export const BOSSES: BossDef[] = [
+  { id: 'titan', name: 'Stone Titan', hp: 3200, speed: 1.4, radius: 1.6, damage: 50, color: '#8D6E63', arenaR: 9, atkCd: 1.4, ultCd: 8 },
+  { id: 'lich', name: 'Frost Lich', hp: 3800, speed: 1.8, radius: 1.4, damage: 45, color: '#4FC3F7', arenaR: 8.5, atkCd: 1.1, ultCd: 7 },
+  { id: 'hydra', name: 'Chaos Hydra', hp: 4500, speed: 2.0, radius: 1.5, damage: 48, color: '#66BB6A', arenaR: 10, atkCd: 1.0, ultCd: 6.5 },
+  { id: 'colossus', name: 'Void Colossus', hp: 5500, speed: 1.3, radius: 1.8, damage: 60, color: '#7E57C2', arenaR: 11, atkCd: 1.5, ultCd: 9 },
+];
 
 export const MAX_MAGIC_SLOTS = 5;
 export const CHEST_INTERVAL = 42;

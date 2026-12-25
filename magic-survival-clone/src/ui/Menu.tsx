@@ -137,9 +137,7 @@ function PlayTab({
   return (
     <View style={styles.playWrap}>
       <View style={styles.heroCard}>
-        <View style={[styles.heroIcon, { borderColor: startMagic.color }]}>
-          <View style={[styles.heroIconFill, { backgroundColor: startMagic.color }]} />
-        </View>
+        <ClassPortrait id={cls.id} size={64} />
         <View style={{ flex: 1 }}>
           <Text style={text(16, colors.chalk)}>{cls.name}</Text>
           <Text style={text(12, colors.muted)}>{cls.bonus}</Text>
@@ -213,11 +211,13 @@ function SubjectTab({
             return (
               <Pressable
                 key={c.id}
-                onPress={() => setDetail(c.id)}
-                onLongPress={() => onSelectClass(c.id)}
+                onPress={() => {
+                  onSelectClass(c.id);
+                  setDetail(c.id);
+                }}
                 style={[
                   styles.heroCard,
-                  active && { borderColor: c.color, backgroundColor: 'rgba(255,255,255,0.06)' },
+                  active && { borderColor: c.color ?? colors.cyan, backgroundColor: 'rgba(255,255,255,0.06)' },
                 ]}
               >
                 <ClassPortrait id={c.id} size={compact ? 72 : 96} />

@@ -42,7 +42,9 @@ import {
 } from './config';
 
 // Re-export list of magic ids for convenience
-const ALL_MAGIC_IDS = Object.keys(MAGICS) as MagicId[];
+const ALL_MAGIC_IDS = (Object.keys(MAGICS) as MagicId[]).filter(
+  (id) => !id.startsWith('uber_') && !['firestorm','stormbolt','icespirit','voidbeam','orbitnova'].includes(id)
+);
 const ALL_PASSIVE_IDS = Object.keys(PASSIVES) as PassiveId[];
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -110,7 +112,7 @@ export type Projectile = {
   explode: boolean;
   explodeR: number;
   bounce: number;
-  owner: 'player' | 'spirit';
+  owner: 'player' | 'spirit' | 'enemy';
 };
 
 export type Aura = {
@@ -460,6 +462,7 @@ export class Game {
     this.updateChests(dt);
     this.updateAltars(dt);
     this.updateParticles(dt);
+    this.updateBoss(dt);
     this.spawn(dt);
     this.regenTick(dt);
     this.checkCollisions();
@@ -692,6 +695,31 @@ export class Game {
       pr.x += pr.vx * dt;
       pr.y += pr.vy * dt;
 
+      // enemy shots hit player
+      if (pr.owner === 'enemy') {
+        const pl = this.player;
+        if (pl.iframe <= 0 && Math.hypot(pr.x - pl.x, pr.y - pl.y) < PLAYER_RADIUS + pr.radius) {
+          pl.hp -= pr.dmg * this.armorMul;
+          pl.iframe = PLAYER_IFRAME + this.iframeBonus;
+          this.emit('hurt');
+          this.burst(pl.x, pl.y, '#FF4444', 6);
+          if (pl.hp <= 0) {
+            if (this.artifacts.includes('phoenixfeather') && !this.phoenixUsed) {
+              this.phoenixUsed = true;
+              pl.hp = 50;
+              pl.iframe = 2;
+            } else {
+              pl.hp = 0;
+              this.status = 'lost';
+              this.emit('lost');
+            }
+          }
+          continue;
+        }
+        next.push(pr);
+        continue;
+      }
+
       // hit enemies
       let hit = false;
       for (const e of this.enemies) {
@@ -847,7 +875,17 @@ export class Game {
   private killEnemy(e: Enemy) {
     this.kills += 1;
     this.score += e.score;
+    const baseScore = Number.isFinite(e.score) ? e.score : 1;
+    let coin = Math.max(1, baseScore);
+    if (this.artifacts.includes('luckycoin')) coin = Math.ceil(coin * 1.2);
+    if (!Number.isFinite(this.currency)) this.currency = 0;
+    this.currency += coin;
     this.emit('kill');
+
+    // Boss wave cleared
+    if (this.activeBoss && e.kind === 'boss') {
+      this.onBossDefeated();
+    }
 
     // drop orb
     const size: OrbSize = e.kind === 'boss' || e.kind === 'elite' ? 'large' : e.xp >= 3 ? 'medium' : 'small';
@@ -1024,6 +1062,10 @@ export class Game {
 
   /** Skip level-up, refund 20% XP (like original) */
   skipLevelUp() {
+    if (this.status === 'merchant') {
+      this.closeShop();
+      return;
+    }
     if (this.status === 'levelup') {
       this.player.xp += this.player.xpNeed * 0.2;
     }
@@ -1247,4 +1289,164 @@ export class Game {
     }
     this.particles = next;
   }
+
+  // ─── Boss waves ────────────────────────────────────────────────────────────
+
+  private startBossWave() {
+    this.bossWave += 1;
+    // clear trash
+    this.enemies = [];
+    this.projectiles = this.projectiles.filter((p) => p.owner === 'player');
+    const def = BOSSES[(this.bossWave - 1) % BOSSES.length];
+    const scale = enemyScale(this.time / 60);
+    const ax = this.player.x;
+    const ay = this.player.y;
+    this.arena = { x: ax, y: ay, r: def.arenaR };
+    const e: Enemy = {
+      id: uid(),
+      kind: 'boss',
+      x: ax + def.arenaR * 0.55,
+      y: ay,
+      hp: def.hp * (0.85 + scale.hp * 0.35),
+      maxHp: def.hp * (0.85 + scale.hp * 0.35),
+      speed: def.speed * scale.speed,
+      radius: def.radius,
+      damage: def.damage * scale.damage,
+      xp: 100,
+      score: 150,
+      flash: 0,
+    };
+    this.enemies.push(e);
+    this.activeBoss = { def, enemyId: e.id, atkT: def.atkCd, ultT: def.ultCd };
+    this.emit('boss');
+    this.burst(ax, ay, def.color, 24);
+  }
+
+  private updateBoss(dt: number) {
+    if (!this.activeBoss || !this.arena) return;
+    const boss = this.enemies.find((e) => e.id === this.activeBoss!.enemyId);
+    if (!boss || boss.hp <= 0) return;
+    const ab = this.activeBoss;
+    ab.atkT -= dt;
+    ab.ultT -= dt;
+    const p = this.player;
+    if (ab.atkT <= 0) {
+      ab.atkT = ab.def.atkCd;
+      // radial shot toward player
+      const [dx, dy] = norm(p.x - boss.x, p.y - boss.y);
+      this.projectiles.push({
+        id: uid(),
+        magic: 'bolt',
+        x: boss.x,
+        y: boss.y,
+        vx: dx * 7,
+        vy: dy * 7,
+        dmg: ab.def.damage * 0.45,
+        radius: 0.35,
+        life: 2.5,
+        pierce: 0,
+        homing: false,
+        explode: false,
+        explodeR: 0,
+        bounce: 0,
+        owner: 'enemy',
+      });
+    }
+    if (ab.ultT <= 0) {
+      ab.ultT = ab.def.ultCd;
+      // nova of projectiles
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        this.projectiles.push({
+          id: uid(),
+          magic: 'bolt',
+          x: boss.x,
+          y: boss.y,
+          vx: Math.cos(a) * 5.5,
+          vy: Math.sin(a) * 5.5,
+          dmg: ab.def.damage * 0.35,
+          radius: 0.3,
+          life: 2.2,
+          pierce: 0,
+          homing: false,
+          explode: false,
+          explodeR: 0,
+          bounce: 0,
+          owner: 'enemy',
+        });
+      }
+      this.burst(boss.x, boss.y, ab.def.color, 18);
+    }
+  }
+
+  private onBossDefeated() {
+    this.activeBoss = null;
+    this.arena = null;
+    this.enemies = [];
+    // every 2nd boss → merchant, else legendary altar
+    if (this.bossWave % 2 === 0) {
+      this.shopStock = rollShopStock(new Set(this.artifacts));
+      this.choices = this.shopStock.map((id) => ({ type: 'artifact' as const, id }));
+      this.status = 'merchant';
+      this.emit('chest');
+    } else {
+      const legs = rollLegendary(new Set(this.artifacts));
+      this.choices = legs.map((id) => ({ type: 'artifact' as const, id }));
+      if (this.choices.length === 0) {
+        // fallback passives
+        this.choices = this.rollChoices().slice(0, 3);
+      }
+      this.status = 'chest';
+      this.emit('chest');
+    }
+  }
+
+  /** Buy shop item by index; costs currency */
+  buy(index: number) {
+    if (this.status !== 'merchant') return;
+    const id = this.shopStock[index];
+    if (!id) return;
+    const price = ARTIFACTS[id].price;
+    if (this.currency < price) return;
+    if (this.artifacts.includes(id)) return;
+    this.currency -= price;
+    this.artifacts.push(id);
+    this.recomputeStats();
+    this.shopStock = this.shopStock.filter((_, i) => i !== index);
+    this.choices = this.shopStock.map((x) => ({ type: 'artifact' as const, id: x }));
+  }
+
+  closeShop() {
+    if (this.status !== 'merchant') return;
+    this.choices = [];
+    this.shopStock = [];
+    this.status = 'playing';
+  }
+
+  /** Fuse two max-level magics into a combination */
+  fuse(aId: MagicId, bId: MagicId): boolean {
+    const recipe = FUSIONS.find(
+      (f) => (f.a === aId && f.b === bId) || (f.a === bId && f.b === aId)
+    );
+    if (!recipe) return false;
+    const ma = this.magics.find((m) => m.id === aId);
+    const mb = this.magics.find((m) => m.id === bId);
+    if (!ma || !mb) return false;
+    if (ma.level < MAGICS[aId].maxLv || mb.level < MAGICS[bId].maxLv) return false;
+    if (this.magics.some((m) => m.id === recipe.result)) return false;
+    this.magics = this.magics.filter((m) => m.id !== aId && m.id !== bId);
+    this.magics.push({ id: recipe.result, level: 1, cd: 0 });
+    this.burst(this.player.x, this.player.y, MAGICS[recipe.result].color, 16);
+    return true;
+  }
+
+  availableFusions() {
+    const owned = new Map(this.magics.map((m) => [m.id, m.level]));
+    return FUSIONS.filter((f) => {
+      const la = owned.get(f.a) ?? 0;
+      const lb = owned.get(f.b) ?? 0;
+      return la >= MAGICS[f.a].maxLv && lb >= MAGICS[f.b].maxLv;
+    });
+  }
+
 }
