@@ -1,4 +1,4 @@
-/** Sprite module references (PNG assets on disk). */
+/** PNG sprite module — single frames only (no animation sheets in icons). */
 
 export const PLAYER_WALK = [
   require('../../assets/sprites/player/walk_00.png'),
@@ -10,6 +10,8 @@ export const PLAYER_WALK = [
   require('../../assets/sprites/player/walk_06.png'),
   require('../../assets/sprites/player/walk_07.png'),
 ];
+
+export const PLAYER_IDLE = require('../../assets/sprites/player/idle.png');
 
 export const ENEMY_FRAMES = {
   swarm: [
@@ -61,4 +63,12 @@ export const PROJECTILE_ICON = {
   meteor: require('../../assets/sprites/projectiles/meteor.png'),
   laser: require('../../assets/sprites/projectiles/laser.png'),
   orb: require('../../assets/sprites/projectiles/orb.png'),
+};
+
+export const TILE_ATLAS = {
+  forest: require('../../assets/sprites/tiles/atlas_forest.png'),
+  ruins: require('../../assets/sprites/tiles/atlas_ruins.png'),
+  swamp: require('../../assets/sprites/tiles/atlas_swamp.png'),
+  void: require('../../assets/sprites/tiles/atlas_void.png'),
+  citadel: require('../../assets/sprites/tiles/atlas_citadel.png'),
 };

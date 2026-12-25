@@ -1,21 +1,13 @@
 # Asset credits
 
-## Spell / projectile PNG
-- **Pixel Art Spells** by DevWizard — CC0  
-  https://opengameart.org/content/pixel-art-spells  
-  Used as skill icons and projectile reference art.
+## Floor tiles / characters (Kenney Tiny Dungeon)
+- **Kenney.nl – Tiny Dungeon** — CC0 1.0  
+  https://opengameart.org/content/tiny-dungeon / https://kenney.nl  
+  Used for floor tile atlases and entity sprites (upscaled nearest-neighbor).
 
-## Wizard pack extras
-- **Wizard Essentials** by Creomoto — CC0  
-  https://opengameart.org/content/wizard-essentials
-
-## Player walk sheet
-- **Top down mage animations** (Warlock's Gauntlet team) — CC-BY-SA 3.0  
-  https://opengameart.org/content/top-down-mage-animations  
-  Frames sliced from player-move.png (credit required).
-
-## Enemies / artifact icons
-- Procedural pixel art generated for this project (CC0).
+## Magic / skill / projectile icons
+- Hand-crafted single-frame 16×16 → 48×48 pixel icons (project, CC0).  
+  No animation sheets — each icon is one static glyph.
 
 ## Code
-- Magic Survival Clone — gameplay original implementation (not affiliated with Magic Survival).
+- Magic Survival Clone — original gameplay (not affiliated with Magic Survival).

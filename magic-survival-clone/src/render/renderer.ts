@@ -172,6 +172,51 @@ export class Renderer {
     gl.endFrameEXP();
   }
 
+  /** Repeating floor tiles — Kenney-inspired palette per location */
+  private drawTileFloor(px: number, py: number, loc: (typeof LOCATIONS)[number]) {
+    const TILE = 1.6;
+    const palettes: Record<string, string[]> = {
+      forest: ['#1A2E24', '#1F352A', '#243D30', '#1C3228', '#274532'],
+      ruins: ['#2A2420', '#322C28', '#3A342E', '#2E2824', '#403830'],
+      swamp: ['#1A2A1E', '#203028', '#1E2C22', '#243428', '#1C281F'],
+      void: ['#1A1A28', '#222230', '#2A2A38', '#1E1E2C', '#262634'],
+      citadel: ['#2A1A1A', '#321E1E', '#3A2424', '#2E1C1C', '#402828'],
+    };
+    const palette = palettes[loc.id] ?? palettes.forest;
+    const accent = loc.grid ?? '#3A4A40';
+
+    const half = 14;
+    const gx0 = Math.floor((px - half) / TILE);
+    const gy0 = Math.floor((py - half) / TILE);
+    const count = Math.ceil((half * 2) / TILE) + 2;
+
+    for (let ix = 0; ix < count; ix++) {
+      for (let iy = 0; iy < count; iy++) {
+        const tx = gx0 + ix;
+        const ty = gy0 + iy;
+        const x = tx * TILE;
+        const y = ty * TILE;
+        const h = Math.abs(Math.sin(tx * 127.1 + ty * 311.7) * 43758.5453);
+        const vi = Math.floor((h - Math.floor(h)) * palette.length);
+        const col = palette[vi];
+        const ht = TILE * 0.5 - 0.02;
+        const quad = new Float32Array([
+          x - ht, y - ht, x + ht, y - ht, x + ht, y + ht,
+          x - ht, y - ht, x + ht, y + ht, x - ht, y + ht,
+        ]);
+        this.drawPoly(quad, col, 1);
+        if ((tx + ty) % 3 === 0) {
+          const ih = ht * 0.5;
+          const inner = new Float32Array([
+            x - ih, y - ih, x + ih, y - ih, x + ih, y + ih,
+            x - ih, y - ih, x + ih, y + ih, x - ih, y + ih,
+          ]);
+          this.drawPoly(inner, accent, 0.12);
+        }
+      }
+    }
+  }
+
   private drawPlayer(x: number, y: number, facing: number, inv: boolean, accent: string) {
     const body = inv ? '#FFFFFF' : '#E8F0EE';
     const dark = inv ? '#CCCCCC' : '#12141A';
@@ -285,17 +330,8 @@ export class Renderer {
     const zoom = Math.min(w, h) / 26;
     this.begin(px, py, zoom);
 
-    // ground grid / tiles
-    const step = 3.2;
-    const gx0 = Math.floor((px - 22) / step) * step;
-    const gy0 = Math.floor((py - 22) / step) * step;
-    for (let ix = 0; ix < 16; ix++) {
-      for (let iy = 0; iy < 16; iy++) {
-        const x = gx0 + ix * step;
-        const y = gy0 + iy * step;
-        this.drawCircle(x, y, 0.06, loc.grid, 0.45, 8);
-      }
-    }
+    // === TILEMAP FLOOR (repeating tiles, camera-aligned) ===
+    this.drawTileFloor(px, py, loc);
     // sparse "trees/ruins" markers by location
     for (let i = 0; i < 18; i++) {
       const seed = Math.sin(i * 12.9898 + (game.locationId?.length ?? 1)) * 43758.5453;
